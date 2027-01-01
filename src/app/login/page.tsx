@@ -68,7 +68,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen relative overflow-hidden bg-[#F5F6FA] text-[#141824] flex flex-col justify-between p-4 md:p-8">
+    <div className="min-h-screen md:h-screen relative overflow-x-hidden md:overflow-hidden bg-[#F5F6FA] text-[#141824] flex flex-col justify-between p-4 md:px-8 md:py-5">
       {/* Soft Light Studio Radial Tints */}
       <div
         className="pointer-events-none absolute -top-32 -left-32 w-[520px] h-[520px] rounded-full opacity-35 blur-[110px] animate-float-slow"
@@ -172,26 +172,26 @@ export default function LoginPage() {
       </header>
 
       {/* Centerpiece Dark-Glass Cockpit Console on Light Blueprint */}
-      <main className="relative z-10 w-full max-w-[460px] mx-auto my-6 animate-page-enter">
+      <main className="relative z-10 w-full max-w-[440px] mx-auto my-2 animate-page-enter">
         {/* Animated Bike Riding Above Console */}
-        <div className="flex flex-col items-center mb-4 animate-stagger stagger-1">
-          <MotorcycleAnimatedSvg className="w-24 h-14 text-[#131722]" />
-          <div className="w-48 h-[2px] bg-gradient-to-r from-transparent via-[#FF4D15] to-transparent mt-1" />
+        <div className="flex flex-col items-center mb-2.5 animate-stagger stagger-1">
+          <MotorcycleAnimatedSvg className="w-20 h-11 text-[#131722]" />
+          <div className="w-44 h-[2px] bg-gradient-to-r from-transparent via-[#FF4D15] to-transparent mt-0.5" />
         </div>
 
         {/* Sleek Dark Console Card */}
-        <div className="bg-[#131722] text-white rounded-[30px] p-6 md:p-8 shadow-[0_25px_60px_-15px_rgba(19,23,34,0.35)] border border-slate-800">
-          <div className="text-center mb-6">
-            <h1 className="text-2xl font-extrabold tracking-tight text-white">
+        <div className="bg-[#131722] text-white rounded-[28px] p-5 md:p-6 shadow-[0_25px_60px_-15px_rgba(19,23,34,0.35)] border border-slate-800">
+          <div className="text-center mb-4">
+            <h1 className="text-xl font-extrabold tracking-tight text-white">
               Motokraft <span className="text-[#FF4D15]">Counter</span>
             </h1>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-[11px] text-slate-400 mt-0.5">
               Select your role &amp; sign in to start billing
             </p>
           </div>
 
           {/* Sliding Role Selector */}
-          <div className="bg-white/8 border border-white/10 p-1 rounded-2xl grid grid-cols-2 mb-6">
+          <div className="bg-white/8 border border-white/10 p-1 rounded-2xl grid grid-cols-2 mb-4">
             <button
               type="button"
               onClick={() => setRoleTab("owner")}
@@ -218,7 +218,7 @@ export default function LoginPage() {
             </button>
           </div>
 
-          <form onSubmit={(e) => doLogin(e)} className="space-y-4">
+          <form onSubmit={(e) => doLogin(e)} className="space-y-3">
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
                 Email Address
@@ -278,7 +278,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="btn-shimmer w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-gradient-to-r from-[#FF4D15] to-[#FF6B3D] hover:brightness-110 text-white text-sm font-bold shadow-lg shadow-[#FF4D15]/30 transition disabled:opacity-60 cursor-pointer"
+              className="btn-shimmer w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-[#FF4D15] to-[#FF6B3D] hover:brightness-110 text-white text-sm font-bold shadow-lg shadow-[#FF4D15]/30 transition disabled:opacity-60 cursor-pointer"
             >
               {loading ? "Starting Workshop..." : "Sign In to Workshop"}
               <ArrowRight className="w-4 h-4" />
@@ -286,7 +286,7 @@ export default function LoginPage() {
           </form>
 
           {/* Quick Demo Launch */}
-          <div className="mt-6 pt-5 border-t border-white/10">
+          <div className="mt-4 pt-4 border-t border-white/10">
             <div className="text-[10px] font-bold uppercase tracking-widest text-slate-500 text-center mb-2.5">
               Instant Demo Access
             </div>

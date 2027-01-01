@@ -148,6 +148,32 @@
   animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
+@keyframes roadStream {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 36;
+  }
+}
+
+@keyframes bikeRide {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+.animate-road-stream {
+  animation: roadStream 0.5s linear infinite;
+}
+
+.animate-bike-ride {
+  animation: bikeRide 0.45s ease-in-out infinite;
+}
+
 .animate-page-enter {
   animation: pageEnter 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
