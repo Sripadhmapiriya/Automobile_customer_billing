@@ -442,7 +442,7 @@ export default function CustomersPage() {
 
       {/* Collect Due Payment Modal */}
       {collectTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3">
+        <div className="fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3">
           <div className="bg-white rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between mb-2 shrink-0">
               <div>
@@ -461,46 +461,48 @@ export default function CustomersPage() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleCollect} className="space-y-2.5 text-xs overflow-y-auto pr-1">
-              <div>
-                <label className="font-semibold text-slate-600 block mb-1">
-                  Amount Received (₹) *
-                </label>
+            <form onSubmit={handleCollect} className="flex flex-col min-h-0 flex-1">
+              <div className="space-y-2.5 text-xs overflow-y-auto pr-1 flex-1">
+                <div>
+                  <label className="font-semibold text-slate-600 block mb-1">
+                    Amount Received (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="1"
+                    max={collectTarget.balance_amount}
+                    required
+                    value={collectAmt}
+                    onChange={(e) => setCollectAmt(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {(["cash", "upi", "card"] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setCollectMode(m)}
+                      className={`py-2 rounded-xl font-bold uppercase ${
+                        collectMode === m
+                          ? "bg-[#FF4D15] text-white"
+                          : "bg-slate-100 text-slate-700"
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
                 <input
-                  type="number"
-                  step="0.01"
-                  min="1"
-                  max={collectTarget.balance_amount}
-                  required
-                  value={collectAmt}
-                  onChange={(e) => setCollectAmt(e.target.value)}
+                  placeholder="Notes (optional)"
+                  value={collectNotes}
+                  onChange={(e) => setCollectNotes(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200"
                 />
+                {custError && <p className="text-rose-600 font-semibold">{custError}</p>}
               </div>
-              <div className="grid grid-cols-3 gap-2">
-                {(["cash", "upi", "card"] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setCollectMode(m)}
-                    className={`py-2 rounded-xl font-bold uppercase ${
-                      collectMode === m
-                        ? "bg-[#FF4D15] text-white"
-                        : "bg-slate-100 text-slate-700"
-                    }`}
-                  >
-                    {m}
-                  </button>
-                ))}
-              </div>
-              <input
-                placeholder="Notes (optional)"
-                value={collectNotes}
-                onChange={(e) => setCollectNotes(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200"
-              />
-              {custError && <p className="text-rose-600 font-semibold">{custError}</p>}
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-2 pt-3 mt-2 border-t border-slate-100 shrink-0 text-xs">
                 <button
                   type="button"
                   onClick={() => setCollectTarget(null)}

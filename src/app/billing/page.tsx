@@ -463,7 +463,15 @@ function BillingContent() {
     }
     setVoidTarget(null);
     setVoidReason("");
-    loadInitial();
+    setToast({ type: "success", message: `Voided Bill ${voidTarget.bill_no}` });
+    setTimeout(() => setToast(null), 3500);
+    // Immediately refresh parts & bills so Quick-Add stock updates without lag
+    const [partsRes, billsRes] = await Promise.all([
+      fetch("/api/parts").then((r) => r.json()),
+      fetch("/api/bills?status=all").then((r) => r.json()),
+    ]);
+    setParts(partsRes.parts || []);
+    setRecentBills(billsRes.bills || []);
   };
 
   return (
@@ -848,12 +856,17 @@ function BillingContent() {
                   value={
                     customPaidEdited
                       ? amountReceived
-                      : Number(grandTotal.toFixed(2)).toString()
+                      : grandTotal.toFixed(2)
                   }
                   onChange={(e) => {
                     setErrorMsg("");
                     setCustomPaidEdited(true);
                     setAmountReceived(e.target.value);
+                  }}
+                  onBlur={() => {
+                    if (customPaidEdited && amountReceived !== "") {
+                      setAmountReceived(Number(amountReceived).toFixed(2));
+                    }
                   }}
                   className="w-24 bg-white/10 rounded-lg px-2 py-1 text-right font-bold focus:outline-none focus:ring-1 focus:ring-[#FF4D15]"
                 />

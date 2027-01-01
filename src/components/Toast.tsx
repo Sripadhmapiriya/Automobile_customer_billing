@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { CheckCircle2, AlertCircle, X } from "lucide-react";
 
 export interface ToastState {
@@ -15,12 +16,18 @@ export function Toast({
   toast: ToastState | null;
   onClose: () => void;
 }) {
-  if (!toast) return null;
+  const [mounted, setMounted] = useState(false);
 
-  return (
-    <div className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-50 animate-pop no-print">
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!toast || !mounted) return null;
+
+  return createPortal(
+    <div className="fixed top-4 right-4 lg:top-6 lg:right-6 z-[100] animate-pop no-print">
       <div
-        className={`flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border text-xs font-semibold ${
+        className={`flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-2xl border text-xs font-semibold ${
           toast.type === "success"
             ? "bg-[#131722] text-white border-slate-700"
             : "bg-rose-600 text-white border-rose-500"
@@ -34,12 +41,13 @@ export function Toast({
         <span>{toast.message}</span>
         <button
           onClick={onClose}
-          className="ml-1 p-0.5 rounded-lg hover:bg-white/15"
+          className="ml-1 p-0.5 rounded-lg hover:bg-white/15 cursor-pointer"
           aria-label="Dismiss"
         >
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

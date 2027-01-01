@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AlertTriangle, X } from "lucide-react";
 
 export function ConfirmModal({
@@ -20,10 +21,16 @@ export function ConfirmModal({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  if (!open) return null;
+  const [mounted, setMounted] = useState(false);
 
-  return (
-    <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 no-print">
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!open || !mounted) return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[90] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 no-print">
       <div className="bg-white rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl border border-slate-200 max-h-[85vh] flex flex-col animate-pop">
         <div className="flex items-start justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
@@ -39,7 +46,7 @@ export function ConfirmModal({
           <button
             type="button"
             onClick={onCancel}
-            className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400"
+            className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -70,6 +77,7 @@ export function ConfirmModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

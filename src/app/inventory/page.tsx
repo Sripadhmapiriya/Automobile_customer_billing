@@ -687,12 +687,12 @@ export default function InventoryPage() {
 
       {/* Stock-In Modal */}
       {stockInPart && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
-            <div className="flex items-center justify-between mb-3">
+        <div className="fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3">
+          <div className="bg-white rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between mb-2 shrink-0">
               <div>
-                <h3 className="text-base font-bold text-[#141824]">Stock-In</h3>
-                <p className="text-xs text-slate-500">{stockInPart.name}</p>
+                <h3 className="text-sm sm:text-base font-bold text-[#141824]">Stock-In</h3>
+                <p className="text-[11px] text-slate-500">{stockInPart.name}</p>
               </div>
               <button
                 onClick={() => setStockInPart(null)}
@@ -701,51 +701,54 @@ export default function InventoryPage() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleStockIn} className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-semibold text-slate-600 block mb-1">
-                    Qty Received *
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    required
-                    value={stockForm.qty}
-                    onChange={(e) =>
-                      setStockForm({ ...stockForm, qty: e.target.value })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
-                  />
+            <form onSubmit={handleStockIn} className="flex flex-col min-h-0 flex-1">
+              <div className="space-y-2.5 text-xs overflow-y-auto pr-1 flex-1">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="font-semibold text-slate-600 block mb-1">
+                      Qty Received *
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      required
+                      value={stockForm.qty}
+                      onChange={(e) =>
+                        setStockForm({ ...stockForm, qty: e.target.value })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-slate-600 block mb-1">
+                      Unit Cost (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={stockForm.unit_cost}
+                      onChange={(e) =>
+                        setStockForm({ ...stockForm, unit_cost: e.target.value })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">
-                    Unit Cost (₹)
+                    Supplier / Dealer Name
                   </label>
                   <input
-                    type="number"
-                    value={stockForm.unit_cost}
+                    placeholder="e.g. Sri Auto Spares"
+                    value={stockForm.supplier_name}
                     onChange={(e) =>
-                      setStockForm({ ...stockForm, unit_cost: e.target.value })
+                      setStockForm({ ...stockForm, supplier_name: e.target.value })
                     }
                     className="w-full px-3 py-2 rounded-xl border border-slate-200"
                   />
                 </div>
               </div>
-              <div>
-                <label className="font-semibold text-slate-600 block mb-1">
-                  Supplier / Dealer Name
-                </label>
-                <input
-                  placeholder="e.g. Sri Auto Spares"
-                  value={stockForm.supplier_name}
-                  onChange={(e) =>
-                    setStockForm({ ...stockForm, supplier_name: e.target.value })
-                  }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
-                />
-              </div>
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-3 mt-2 border-t border-slate-100 flex justify-end gap-2 shrink-0 text-xs">
                 <button
                   type="button"
                   onClick={() => setStockInPart(null)}

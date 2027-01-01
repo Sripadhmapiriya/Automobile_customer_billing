@@ -100,6 +100,8 @@ export default function JobCardsPage() {
   });
   const [errorMsg, setErrorMsg] = useState("");
   const [loadingJobs, setLoadingJobs] = useState(true);
+  const [creatingJob, setCreatingJob] = useState(false);
+  const [issuingPart, setIssuingPart] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [page, setPage] = useState(1);
   const [statusConfirm, setStatusConfirm] = useState<{ job: JobCard; status: string } | null>(null);
@@ -136,6 +138,7 @@ export default function JobCardsPage() {
 
   const handleCreateJob = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (creatingJob) return;
     setErrorMsg("");
 
     if (!isValidPhone(form.customer_phone)) {
@@ -151,30 +154,38 @@ export default function JobCardsPage() {
       return;
     }
 
-    const res = await fetch("/api/job-cards", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setErrorMsg(data.error || "Could not create job card");
-      return;
+    setCreatingJob(true);
+    try {
+      const res = await fetch("/api/job-cards", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || "Could not create job card");
+        setCreatingJob(false);
+        return;
+      }
+      setCreatingJob(false);
+      setNewOpen(false);
+      showToast(`Created Job Card ${data.job?.job_no || ""}`);
+      setForm({
+        customer_name: "",
+        customer_phone: "",
+        vehicle_no: "",
+        vehicle_model: "",
+        km_reading: "",
+        body_damage: "",
+        complaint: "",
+        approx_quote: "",
+        assigned_mechanic_id: "",
+      });
+      loadData();
+    } catch {
+      setCreatingJob(false);
+      setErrorMsg("Network error. Please try again.");
     }
-    setNewOpen(false);
-    showToast(`Created Job Card ${data.job?.job_no || ""}`);
-    setForm({
-      customer_name: "",
-      customer_phone: "",
-      vehicle_no: "",
-      vehicle_model: "",
-      km_reading: "",
-      body_damage: "",
-      complaint: "",
-      approx_quote: "",
-      assigned_mechanic_id: "",
-    });
-    loadData();
   };
 
   const STATUS_ORDER: Record<string, number> = {
@@ -204,29 +215,37 @@ export default function JobCardsPage() {
 
   const handleIssuePart = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!issueJob) return;
+    if (!issueJob || issuingPart) return;
     setErrorMsg("");
-    const res = await fetch(`/api/job-cards/${issueJob.id}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        part_id: Number(partForm.part_id),
-        qty: Number(partForm.qty),
-        mechanic_id: partForm.mechanic_id
-          ? Number(partForm.mechanic_id)
-          : issueJob.assigned_mechanic_id,
-        notes: partForm.notes,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setErrorMsg(data.error || "Failed to issue part");
-      return;
+    setIssuingPart(true);
+    try {
+      const res = await fetch(`/api/job-cards/${issueJob.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          part_id: Number(partForm.part_id),
+          qty: Number(partForm.qty),
+          mechanic_id: partForm.mechanic_id
+            ? Number(partForm.mechanic_id)
+            : issueJob.assigned_mechanic_id,
+          notes: partForm.notes,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || "Failed to issue part");
+        setIssuingPart(false);
+        return;
+      }
+      setIssuingPart(false);
+      setIssueJob(null);
+      showToast(`Part issued to ${issueJob.job_no}`);
+      setPartForm({ part_id: "", qty: "1", mechanic_id: "", notes: "" });
+      loadData();
+    } catch {
+      setIssuingPart(false);
+      setErrorMsg("Network error. Please try again.");
     }
-    setIssueJob(null);
-    showToast(`Part issued to ${issueJob.job_no}`);
-    setPartForm({ part_id: "", qty: "1", mechanic_id: "", notes: "" });
-    loadData();
   };
 
   return (
@@ -708,9 +727,10 @@ export default function JobCardsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white hover:bg-[#E6410E]"
+                  disabled={creatingJob}
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white hover:bg-[#E6410E] disabled:opacity-60"
                 >
-                  Create Job Card
+                  {creatingJob ? "Creating..." : "Create Job Card"}
                 </button>
               </div>
             </form>
@@ -827,9 +847,10 @@ export default function JobCardsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white hover:bg-[#E6410E]"
+                  disabled={issuingPart}
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white hover:bg-[#E6410E] disabled:opacity-60"
                 >
-                  Add &amp; Deduct Stock
+                  {issuingPart ? "Adding..." : "Add & Deduct Stock"}
                 </button>
               </div>
             </form>
