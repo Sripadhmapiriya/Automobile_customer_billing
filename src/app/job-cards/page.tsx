@@ -9,6 +9,8 @@ import {
   MessageCircle,
   Receipt,
   PackagePlus,
+  Upload,
+  Download,
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -76,6 +78,9 @@ export default function JobCardsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [newOpen, setNewOpen] = useState(false);
+  const [openImport, setOpenImport] = useState(false);
+  const [importResult, setImportResult] = useState<{ imported: number; skipped: number; errors: string[] } | null>(null);
+  const [importing, setImporting] = useState(false);
   const [issueJob, setIssueJob] = useState<JobCard | null>(null);
 
   // New Job Form
@@ -135,6 +140,43 @@ export default function JobCardsPage() {
       .then((r) => r.json())
       .then((d) => setPartsCatalog(d.parts || []));
   }, []);
+
+  const downloadSampleJobsCsv = () => {
+    const sample = [
+      "customer_name,customer_phone,vehicle_no,vehicle_model,km_reading,complaint,body_damage,approx_quote,status,mechanic_name,service_date",
+      "Ramesh Babu,9840123456,TN09AB1234,Honda Activa 6G,14500,General service & oil change,Minor scuff on front mudguard,1200,delivered,Ravi Kumar,2026-12-20",
+      "Sanjay K,9840654321,TN07CD5678,Bajaj Pulsar 150,22000,Brake pad replacement,None,850,delivered,Karthik S,2026-12-24",
+    ].join("\r\n");
+    const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "motokraft-sample-job-cards.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportJobsCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImporting(true);
+    setImportResult(null);
+    const csvText = await file.text();
+    const res = await fetch("/api/job-cards/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ csvText }),
+    });
+    const data = await res.json();
+    setImporting(false);
+    if (!res.ok) {
+      setImportResult({ imported: 0, skipped: 0, errors: [data.error || "Import failed"] });
+      return;
+    }
+    setImportResult(data);
+    showToast(`Imported ${data.imported} job cards`);
+    loadData();
+  };
 
   const handleCreateJob = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -266,17 +308,36 @@ export default function JobCardsPage() {
           </div>
         </div>
 
-        <button
-          data-tour="jc-new-btn"
-          onClick={() => {
-            setErrorMsg("");
-            setNewOpen(true);
-          }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-[#FF4D15] hover:bg-[#E6410E] text-white shadow-sm"
-        >
-          <Plus className="w-4 h-4" />
-          New Job Card
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/api/reports/export?type=jobs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white border border-slate-200 text-[#141824] hover:bg-slate-50"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Export CSV
+          </a>
+          <button
+            onClick={() => {
+              setImportResult(null);
+              setOpenImport(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#131722] text-white hover:bg-slate-800"
+          >
+            <Upload className="w-3.5 h-3.5 text-[#FF7A50]" />
+            Import Old Jobs
+          </button>
+          <button
+            data-tour="jc-new-btn"
+            onClick={() => {
+              setErrorMsg("");
+              setNewOpen(true);
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-[#FF4D15] hover:bg-[#E6410E] text-white shadow-sm"
+          >
+            <Plus className="w-4 h-4" />
+            New Job Card
+          </button>
+        </div>
       </div>
 
       {/* Filters */}
@@ -857,6 +918,69 @@ export default function JobCardsPage() {
           </div>
         </div>
       )}
+      {/* Import Previous Job Cards Modal */}
+      {openImport && (
+        <div className="fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between mb-3 shrink-0">
+              <h3 className="text-base font-bold text-[#141824]">
+                Import Previous Job Cards (CSV)
+              </h3>
+              <button
+                onClick={() => setOpenImport(false)}
+                className="p-1.5 rounded-xl hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-3 text-xs overflow-y-auto pr-1">
+              <p className="text-slate-600">
+                Upload past service records from Excel/CSV so customer service history is available right away.
+              </p>
+              <div className="bg-[#F8F9FC] rounded-2xl p-3.5 border border-slate-200 space-y-2">
+                <div className="font-bold text-[#141824]">Expected CSV Columns:</div>
+                <code className="block text-[10px] text-slate-600 break-all">
+                  customer_name, customer_phone, vehicle_no, vehicle_model, km_reading, complaint, body_damage, approx_quote, status, mechanic_name, service_date
+                </code>
+                <button
+                  type="button"
+                  onClick={downloadSampleJobsCsv}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#131722] text-white font-semibold hover:bg-slate-800"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#FF7A50]" />
+                  Download Sample CSV Format
+                </button>
+              </div>
+              <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-[#FF4D15] rounded-2xl p-5 cursor-pointer transition">
+                <Upload className="w-6 h-6 text-[#FF4D15] mb-1.5" />
+                <span className="font-semibold text-[#141824]">
+                  {importing ? "Importing job cards..." : "Click to select .CSV file"}
+                </span>
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  disabled={importing}
+                  onChange={handleImportJobsCsv}
+                  className="hidden"
+                />
+              </label>
+              {importResult && (
+                <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-1">
+                  <div className="font-bold text-emerald-700">
+                    Imported: {importResult.imported} · Skipped: {importResult.skipped}
+                  </div>
+                  {importResult.errors.slice(0, 5).map((err, idx) => (
+                    <div key={idx} className="text-rose-600 text-[11px]">
+                      {err}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       <ConfirmModal
         open={Boolean(statusConfirm)}
         title="Update Job Status?"

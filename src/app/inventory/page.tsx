@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Plus, Search, PackagePlus, AlertTriangle, Edit2, Trash2, X } from "lucide-react";
+import { Plus, Search, PackagePlus, AlertTriangle, Edit2, Trash2, Upload, Download, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { Toast, ToastState } from "@/components/Toast";
@@ -35,6 +35,9 @@ export default function InventoryPage() {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [q, setQ] = useState("");
   const [openAdd, setOpenAdd] = useState(false);
+  const [openImport, setOpenImport] = useState(false);
+  const [importResult, setImportResult] = useState<{ imported: number; skipped: number; errors: string[] } | null>(null);
+  const [importing, setImporting] = useState(false);
   const [editPart, setEditPart] = useState<Part | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Part | null>(null);
   const [stockInPart, setStockInPart] = useState<Part | null>(null);
@@ -158,6 +161,44 @@ export default function InventoryPage() {
     load(q);
   };
 
+  const downloadSamplePartsCsv = () => {
+    const sample = [
+      "sku,name,category,buy_price,sell_price,gst_rate,stock_qty,low_stock_threshold,is_service",
+      "OIL-10W40-SM,Motul 7100 10W40 Synthetic (1L),Engine Oil,580,750,18,12,4,false",
+      "BRK-DISC-R,Rear Disc Brake Pad,Brakes,190,320,28,8,3,false",
+      "SRV-CHAIN-CLN,Chain Clean & Lube Service,Labour,0,180,18,999,0,true",
+    ].join("\r\n");
+    const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "motokraft-sample-spare-parts.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportPartsCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImporting(true);
+    setImportResult(null);
+    const csvText = await file.text();
+    const res = await fetch("/api/parts/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ csvText }),
+    });
+    const data = await res.json();
+    setImporting(false);
+    if (!res.ok) {
+      setImportResult({ imported: 0, skipped: 0, errors: [data.error || "Import failed"] });
+      return;
+    }
+    setImportResult(data);
+    showToast(`Imported ${data.imported} spare parts`);
+    load(q);
+  };
+
   const handleDeletePart = async () => {
     if (!deleteTarget) return;
     const res = await fetch(`/api/parts?id=${deleteTarget.id}`, { method: "DELETE" });
@@ -199,14 +240,33 @@ export default function InventoryPage() {
           </p>
         </div>
 
-        <button
-          data-tour="inv-add-btn"
-          onClick={() => setOpenAdd(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-[#FF4D15] hover:bg-[#E6410E] text-white"
-        >
-          <Plus className="w-4 h-4" />
-          Add Part / Labour
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/api/reports/export?type=parts"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white border border-slate-200 text-[#141824] hover:bg-slate-50"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Export CSV
+          </a>
+          <button
+            onClick={() => {
+              setImportResult(null);
+              setOpenImport(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#131722] text-white hover:bg-slate-800"
+          >
+            <Upload className="w-3.5 h-3.5 text-[#FF7A50]" />
+            Import CSV
+          </button>
+          <button
+            data-tour="inv-add-btn"
+            onClick={() => setOpenAdd(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-[#FF4D15] hover:bg-[#E6410E] text-white"
+          >
+            <Plus className="w-4 h-4" />
+            Add Part / Labour
+          </button>
+        </div>
       </div>
 
       {/* Search */}
@@ -583,9 +643,9 @@ export default function InventoryPage() {
 
       {/* Edit Part Modal */}
       {editPart && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
-            <div className="flex items-center justify-between mb-4">
+        <div className="fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3">
+          <div className="bg-white rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between mb-3 shrink-0">
               <h3 className="text-base font-bold text-[#141824]">Edit Part</h3>
               <button
                 onClick={() => setEditPart(null)}
@@ -594,74 +654,102 @@ export default function InventoryPage() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleEditPart} className="space-y-3 text-xs">
-              <input
-                required
-                value={editPart.name}
-                onChange={(e) => setEditPart({ ...editPart, name: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200"
-              />
-              <div className="grid grid-cols-3 gap-2">
+            <form onSubmit={handleEditPart} className="space-y-3 text-xs overflow-y-auto pr-1">
+              <div>
+                <label className="font-semibold text-slate-600 block mb-1">
+                  Part / Service Name *
+                </label>
                 <input
-                  type="number"
-                  min="0"
-                  placeholder="Buy ₹"
-                  value={editPart.buy_price}
-                  onChange={(e) =>
-                    setEditPart({ ...editPart, buy_price: Number(e.target.value) })
-                  }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
-                />
-                <input
-                  type="number"
-                  min="0"
                   required
-                  placeholder="Sell ₹"
-                  value={editPart.sell_price}
-                  onChange={(e) =>
-                    setEditPart({ ...editPart, sell_price: Number(e.target.value) })
-                  }
+                  value={editPart.name}
+                  onChange={(e) => setEditPart({ ...editPart, name: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200"
                 />
-                <select
-                  value={editPart.gst_rate}
-                  onChange={(e) =>
-                    setEditPart({ ...editPart, gst_rate: Number(e.target.value) })
-                  }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
-                >
-                  <option value="0">0%</option>
-                  <option value="5">5%</option>
-                  <option value="12">12%</option>
-                  <option value="18">18%</option>
-                  <option value="28">28%</option>
-                </select>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="font-semibold text-slate-600 block mb-1">
+                    Buy Price (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={editPart.buy_price}
+                    onChange={(e) =>
+                      setEditPart({ ...editPart, buy_price: Number(e.target.value) })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-slate-600 block mb-1">
+                    Sell Price (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    required
+                    value={editPart.sell_price}
+                    onChange={(e) =>
+                      setEditPart({ ...editPart, sell_price: Number(e.target.value) })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-slate-600 block mb-1">
+                    GST %
+                  </label>
+                  <select
+                    value={String(Number(editPart.gst_rate))}
+                    onChange={(e) =>
+                      setEditPart({ ...editPart, gst_rate: Number(e.target.value) })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                  >
+                    <option value="0">0%</option>
+                    <option value="5">5%</option>
+                    <option value="12">12%</option>
+                    <option value="18">18%</option>
+                    <option value="28">28%</option>
+                  </select>
+                </div>
               </div>
               {!editPart.is_service && (
                 <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="number"
-                    min="0"
-                    placeholder="Stock"
-                    value={editPart.stock_qty}
-                    onChange={(e) =>
-                      setEditPart({ ...editPart, stock_qty: Number(e.target.value) })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
-                  />
-                  <input
-                    type="number"
-                    min="0"
-                    placeholder="Low Alert"
-                    value={editPart.low_stock_threshold}
-                    onChange={(e) =>
-                      setEditPart({
-                        ...editPart,
-                        low_stock_threshold: Number(e.target.value),
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
-                  />
+                  <div>
+                    <label className="font-semibold text-slate-600 block mb-1">
+                      Current Stock Qty
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={editPart.stock_qty}
+                      onChange={(e) =>
+                        setEditPart({ ...editPart, stock_qty: Number(e.target.value) })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-slate-600 block mb-1">
+                      Low Stock Alert At
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={editPart.low_stock_threshold}
+                      onChange={(e) =>
+                        setEditPart({
+                          ...editPart,
+                          low_stock_threshold: Number(e.target.value),
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                    />
+                  </div>
                 </div>
               )}
               {errorMsg && <p className="text-rose-600 font-semibold">{errorMsg}</p>}
@@ -767,6 +855,69 @@ export default function InventoryPage() {
           </div>
         </div>
       )}
+      {/* Bulk Import Parts Modal */}
+      {openImport && (
+        <div className="fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between mb-3 shrink-0">
+              <h3 className="text-base font-bold text-[#141824]">
+                Bulk Upload Spare Parts (CSV)
+              </h3>
+              <button
+                onClick={() => setOpenImport(false)}
+                className="p-1.5 rounded-xl hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-3 text-xs overflow-y-auto pr-1">
+              <p className="text-slate-600">
+                Upload a CSV file with your spare parts list. Existing SKUs will be updated; new SKUs will be added automatically.
+              </p>
+              <div className="bg-[#F8F9FC] rounded-2xl p-3.5 border border-slate-200 space-y-2">
+                <div className="font-bold text-[#141824]">Expected CSV Columns:</div>
+                <code className="block text-[10px] text-slate-600 break-all">
+                  sku, name, category, buy_price, sell_price, gst_rate, stock_qty, low_stock_threshold, is_service
+                </code>
+                <button
+                  type="button"
+                  onClick={downloadSamplePartsCsv}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#131722] text-white font-semibold hover:bg-slate-800"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#FF7A50]" />
+                  Download Sample CSV Format
+                </button>
+              </div>
+              <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-[#FF4D15] rounded-2xl p-5 cursor-pointer transition">
+                <Upload className="w-6 h-6 text-[#FF4D15] mb-1.5" />
+                <span className="font-semibold text-[#141824]">
+                  {importing ? "Uploading & importing..." : "Click to select .CSV file"}
+                </span>
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  disabled={importing}
+                  onChange={handleImportPartsCsv}
+                  className="hidden"
+                />
+              </label>
+              {importResult && (
+                <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-1">
+                  <div className="font-bold text-emerald-700">
+                    Imported: {importResult.imported} · Skipped: {importResult.skipped}
+                  </div>
+                  {importResult.errors.slice(0, 5).map((err, idx) => (
+                    <div key={idx} className="text-rose-600 text-[11px]">
+                      {err}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       <ConfirmModal
         open={Boolean(deleteTarget)}
         title="Delete Spare Part?"

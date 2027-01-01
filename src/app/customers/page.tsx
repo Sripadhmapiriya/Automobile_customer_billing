@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ConfirmModal } from "@/components/ConfirmModal";
+import { Toast, ToastState } from "@/components/Toast";
 import { buildWhatsAppUrl, formatINR } from "@/lib/format";
 import { isValidPhone, isValidVehicleNo } from "@/lib/validation";
 
@@ -78,25 +79,26 @@ export default function CustomersPage() {
   const [collectAmt, setCollectAmt] = useState("");
   const [collectMode, setCollectMode] = useState<"cash" | "upi" | "card">("cash");
   const [collectNotes, setCollectNotes] = useState("");
+  const [collecting, setCollecting] = useState(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
 
   const [editCust, setEditCust] = useState<Customer | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Customer | null>(null);
   const [custError, setCustError] = useState("");
 
-  const reloadData = (queryText = q, signal?: AbortSignal) => {
+  const reloadData = async (queryText = q, signal?: AbortSignal) => {
     setSearching(true);
-    fetch(`/api/customers?q=${encodeURIComponent(queryText)}`, { signal })
-      .then((r) => r.json())
-      .then((d) => {
-        setCustomers(d.customers || []);
-        setDueBills(d.dueBills || []);
-        setDueReminders(d.dueReminders || []);
-        setHistory(d.history || []);
-        setSearching(false);
-      })
-      .catch((err) => {
-        if (err.name !== "AbortError") setSearching(false);
-      });
+    try {
+      const r = await fetch(`/api/customers?q=${encodeURIComponent(queryText)}`, { signal });
+      const d = await r.json();
+      setCustomers(d.customers || []);
+      setDueBills(d.dueBills || []);
+      setDueReminders(d.dueReminders || []);
+      setHistory(d.history || []);
+      setSearching(false);
+    } catch (err: unknown) {
+      if ((err as { name?: string })?.name !== "AbortError") setSearching(false);
+    }
   };
 
   useEffect(() => {
@@ -116,26 +118,37 @@ export default function CustomersPage() {
 
   const handleCollect = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!collectTarget) return;
+    if (!collectTarget || collecting) return;
     setCustError("");
-    const res = await fetch(`/api/bills/${collectTarget.id}/collect`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        amount: Number(collectAmt),
-        payment_mode: collectMode,
-        notes: collectNotes,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setCustError(data.error || "Failed to collect payment");
-      return;
+    setCollecting(true);
+    try {
+      const res = await fetch(`/api/bills/${collectTarget.id}/collect`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: Number(Number(collectAmt).toFixed(2)),
+          payment_mode: collectMode,
+          notes: collectNotes,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setCustError(data.error || "Failed to collect payment");
+        setCollecting(false);
+        return;
+      }
+      const billNo = collectTarget.bill_no;
+      await reloadData(q);
+      setCollecting(false);
+      setCollectTarget(null);
+      setCollectAmt("");
+      setCollectNotes("");
+      setToast({ type: "success", message: `Payment recorded for ${billNo}` });
+      setTimeout(() => setToast(null), 3500);
+    } catch {
+      setCollecting(false);
+      setCustError("Network error");
     }
-    setCollectTarget(null);
-    setCollectAmt("");
-    setCollectNotes("");
-    reloadData(q);
   };
 
   const handleSaveCustomer = async (e: React.FormEvent) => {
@@ -467,14 +480,24 @@ export default function CustomersPage() {
                   <label className="font-semibold text-slate-600 block mb-1">
                     Amount Received (₹) *
                   </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="1"
-                    max={collectTarget.balance_amount}
+                    <input
+                    type="text"
+                    inputMode="decimal"
                     required
                     value={collectAmt}
-                    onChange={(e) => setCollectAmt(e.target.value)}
+                    onChange={(e) =>
+                      setCollectAmt(
+                        e.target.value
+                          .replace(/[^0-9.]/g, "")
+                          .replace(/(\..*)\./g, "$1")
+                      )
+                    }
+                    onBlur={() => {
+                      if (collectAmt !== "") {
+                        const n = Number(collectAmt);
+                        if (!Number.isNaN(n)) setCollectAmt(n.toFixed(2));
+                      }
+                    }}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200"
                   />
                 </div>
@@ -512,9 +535,10 @@ export default function CustomersPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white"
+                  disabled={collecting}
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white disabled:opacity-60"
                 >
-                  Record Payment
+                  {collecting ? "Recording..." : "Record Payment"}
                 </button>
               </div>
             </form>
@@ -536,46 +560,62 @@ export default function CustomersPage() {
               </button>
             </div>
             <form onSubmit={handleSaveCustomer} className="space-y-3 text-xs">
-              <input
-                required
-                placeholder="Name"
-                value={editCust.name}
-                onChange={(e) => setEditCust({ ...editCust, name: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200"
-              />
-              <input
-                required
-                maxLength={10}
-                placeholder="10-digit Mobile"
-                value={editCust.phone}
-                onChange={(e) =>
-                  setEditCust({
-                    ...editCust,
-                    phone: e.target.value.replace(/\D/g, "").slice(0, 10),
-                  })
-                }
-                className="w-full px-3 py-2 rounded-xl border border-slate-200"
-              />
-              <input
-                required
-                placeholder="Vehicle No"
-                value={editCust.vehicle_no}
-                onChange={(e) =>
-                  setEditCust({
-                    ...editCust,
-                    vehicle_no: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""),
-                  })
-                }
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 uppercase"
-              />
-              <input
-                placeholder="Vehicle Model"
-                value={editCust.vehicle_model}
-                onChange={(e) =>
-                  setEditCust({ ...editCust, vehicle_model: e.target.value })
-                }
-                className="w-full px-3 py-2 rounded-xl border border-slate-200"
-              />
+              <div>
+                <label className="font-semibold text-slate-600 block mb-1">
+                  Customer Name *
+                </label>
+                <input
+                  required
+                  value={editCust.name}
+                  onChange={(e) => setEditCust({ ...editCust, name: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-600 block mb-1">
+                  10-Digit Mobile *
+                </label>
+                <input
+                  required
+                  maxLength={10}
+                  value={editCust.phone}
+                  onChange={(e) =>
+                    setEditCust({
+                      ...editCust,
+                      phone: e.target.value.replace(/\D/g, "").slice(0, 10),
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-600 block mb-1">
+                  Vehicle Number *
+                </label>
+                <input
+                  required
+                  value={editCust.vehicle_no}
+                  onChange={(e) =>
+                    setEditCust({
+                      ...editCust,
+                      vehicle_no: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""),
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 uppercase"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-600 block mb-1">
+                  Bike Model
+                </label>
+                <input
+                  value={editCust.vehicle_model}
+                  onChange={(e) =>
+                    setEditCust({ ...editCust, vehicle_model: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                />
+              </div>
               {custError && <p className="text-rose-600 font-semibold">{custError}</p>}
               <div className="flex justify-end gap-2 pt-2">
                 <button
@@ -605,6 +645,7 @@ export default function CustomersPage() {
         onConfirm={handleDeleteCustomer}
         onCancel={() => setDeleteTarget(null)}
       />
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </AppShell>
   );
 }

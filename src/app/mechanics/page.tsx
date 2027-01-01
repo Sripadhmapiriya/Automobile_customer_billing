@@ -370,29 +370,42 @@ export default function MechanicsPage() {
               </button>
             </div>
             <form onSubmit={handleEdit} className="space-y-3 text-xs">
-              <input
-                required
-                value={editMech.name}
-                onChange={(e) => setEditMech({ ...editMech, name: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200"
-              />
-              <input
-                placeholder="10-digit Phone"
-                value={editMech.phone}
-                onChange={(e) => {
-                  setErrorMsg("");
-                  setEditMech({ ...editMech, phone: e.target.value });
-                }}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200"
-              />
-              <input
-                placeholder="Specialty"
-                value={editMech.specialty}
-                onChange={(e) =>
-                  setEditMech({ ...editMech, specialty: e.target.value })
-                }
-                className="w-full px-3 py-2 rounded-xl border border-slate-200"
-              />
+              <div>
+                <label className="font-semibold text-slate-600 block mb-1">
+                  Mechanic Name *
+                </label>
+                <input
+                  required
+                  value={editMech.name}
+                  onChange={(e) => setEditMech({ ...editMech, name: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-600 block mb-1">
+                  10-Digit Phone
+                </label>
+                <input
+                  value={editMech.phone}
+                  onChange={(e) => {
+                    setErrorMsg("");
+                    setEditMech({ ...editMech, phone: e.target.value });
+                  }}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-600 block mb-1">
+                  Specialty
+                </label>
+                <input
+                  value={editMech.specialty}
+                  onChange={(e) =>
+                    setEditMech({ ...editMech, specialty: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                />
+              </div>
               {errorMsg && <p className="text-rose-600 font-semibold">{errorMsg}</p>}
               <div className="pt-2 flex justify-end gap-2">
                 <button

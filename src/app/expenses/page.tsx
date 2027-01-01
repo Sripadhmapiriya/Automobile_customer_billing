@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Plus, Wallet, Lock, Edit2, Trash2, X } from "lucide-react";
+import { Plus, Wallet, Lock, Edit2, Trash2, Download, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { Toast, ToastState } from "@/components/Toast";
@@ -105,13 +105,22 @@ export default function ExpensesPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => setOpenAdd(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-[#FF4D15] hover:bg-[#E6410E] text-white"
-        >
-          <Plus className="w-4 h-4" />
-          Add Expense
-        </button>
+        <div className="flex items-center gap-2">
+          <a
+            href="/api/reports/export?type=expenses"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white border border-slate-200 text-[#141824] hover:bg-slate-50"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Export CSV
+          </a>
+          <button
+            onClick={() => setOpenAdd(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-[#FF4D15] hover:bg-[#E6410E] text-white"
+          >
+            <Plus className="w-4 h-4" />
+            Add Expense
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -303,22 +312,32 @@ export default function ExpensesPage() {
               </button>
             </div>
             <form onSubmit={handleEdit} className="space-y-3 text-xs">
-              <input
-                required
-                value={editExp.title}
-                onChange={(e) => setEditExp({ ...editExp, title: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200"
-              />
-              <input
-                type="number"
-                min="1"
-                required
-                value={editExp.amount}
-                onChange={(e) =>
-                  setEditExp({ ...editExp, amount: Number(e.target.value) })
-                }
-                className="w-full px-3 py-2 rounded-xl border border-slate-200"
-              />
+              <div>
+                <label className="font-semibold text-slate-600 block mb-1">
+                  Expense Title *
+                </label>
+                <input
+                  required
+                  value={editExp.title}
+                  onChange={(e) => setEditExp({ ...editExp, title: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-600 block mb-1">
+                  Amount (₹) *
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  value={editExp.amount}
+                  onChange={(e) =>
+                    setEditExp({ ...editExp, amount: Number(e.target.value) })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                />
+              </div>
               <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"

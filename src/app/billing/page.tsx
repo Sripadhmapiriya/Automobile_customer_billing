@@ -137,6 +137,7 @@ function BillingContent() {
   const [confirmHoldOpen, setConfirmHoldOpen] = useState(false);
   const [voidTarget, setVoidTarget] = useState<RecentBill | null>(null);
   const [voidReason, setVoidReason] = useState("");
+  const [voiding, setVoiding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -404,7 +405,15 @@ function BillingContent() {
         window.open(buildWhatsAppUrl(customerPhone, msg), "_blank");
       }
 
-      if (status !== "held") {
+      if (status === "held") {
+        setHeldBills((prev) => [
+          {
+            ...data.bill,
+            items: cart,
+          },
+          ...prev,
+        ]);
+      } else {
         setParts((prev) =>
           prev.map((p) => {
             const sold = cart
@@ -450,28 +459,36 @@ function BillingContent() {
 
   const handleVoidBill = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!voidTarget) return;
-    const res = await fetch(`/api/bills/${voidTarget.id}/void`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reason: voidReason }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setErrorMsg(data.error || "Could not void bill");
-      return;
+    if (!voidTarget || voiding) return;
+    setVoiding(true);
+    try {
+      const res = await fetch(`/api/bills/${voidTarget.id}/void`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: voidReason }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || "Could not void bill");
+        setVoiding(false);
+        return;
+      }
+      const [partsRes, billsRes] = await Promise.all([
+        fetch("/api/parts").then((r) => r.json()),
+        fetch("/api/bills?status=all").then((r) => r.json()),
+      ]);
+      setParts(partsRes.parts || []);
+      setRecentBills(billsRes.bills || []);
+      const voidedNo = voidTarget.bill_no;
+      setVoidTarget(null);
+      setVoidReason("");
+      setVoiding(false);
+      setToast({ type: "success", message: `Voided Bill ${voidedNo}` });
+      setTimeout(() => setToast(null), 3500);
+    } catch {
+      setVoiding(false);
+      setErrorMsg("Failed to void bill");
     }
-    setVoidTarget(null);
-    setVoidReason("");
-    setToast({ type: "success", message: `Voided Bill ${voidTarget.bill_no}` });
-    setTimeout(() => setToast(null), 3500);
-    // Immediately refresh parts & bills so Quick-Add stock updates without lag
-    const [partsRes, billsRes] = await Promise.all([
-      fetch("/api/parts").then((r) => r.json()),
-      fetch("/api/bills?status=all").then((r) => r.json()),
-    ]);
-    setParts(partsRes.parts || []);
-    setRecentBills(billsRes.bills || []);
   };
 
   return (
@@ -850,9 +867,8 @@ function BillingContent() {
                   Pay Later
                 </button>
                 <input
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   value={
                     customPaidEdited
                       ? amountReceived
@@ -861,11 +877,17 @@ function BillingContent() {
                   onChange={(e) => {
                     setErrorMsg("");
                     setCustomPaidEdited(true);
-                    setAmountReceived(e.target.value);
+                    const cleaned = e.target.value
+                      .replace(/[^0-9.]/g, "")
+                      .replace(/(\..*)\./g, "$1");
+                    setAmountReceived(cleaned);
                   }}
                   onBlur={() => {
                     if (customPaidEdited && amountReceived !== "") {
-                      setAmountReceived(Number(amountReceived).toFixed(2));
+                      const n = Number(amountReceived);
+                      if (!Number.isNaN(n)) {
+                        setAmountReceived(n.toFixed(2));
+                      }
                     }
                   }}
                   className="w-24 bg-white/10 rounded-lg px-2 py-1 text-right font-bold focus:outline-none focus:ring-1 focus:ring-[#FF4D15]"
@@ -1109,15 +1131,15 @@ function BillingContent() {
 
       {/* Void Bill Confirmation Modal */}
       {voidTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
-            <h3 className="text-base font-bold text-[#141824]">
+        <div className="fixed inset-0 z-[95] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3">
+          <div className="bg-white rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl max-h-[85vh] flex flex-col">
+            <h3 className="text-base font-bold text-[#141824] shrink-0">
               Void Bill {voidTarget.bill_no}?
             </h3>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-slate-500 mt-1 shrink-0">
               This will cancel the bill ({formatINR(voidTarget.grand_total)}), restore spare parts stock, and record an audit entry.
             </p>
-            <form onSubmit={handleVoidBill} className="mt-4 space-y-3 text-xs">
+            <form onSubmit={handleVoidBill} className="mt-3 space-y-3 text-xs overflow-y-auto">
               <input
                 required
                 minLength={3}
@@ -1126,9 +1148,10 @@ function BillingContent() {
                 onChange={(e) => setVoidReason(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200"
               />
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
+                  disabled={voiding}
                   onClick={() => setVoidTarget(null)}
                   className="px-4 py-2 rounded-xl font-semibold text-slate-600 hover:bg-slate-100"
                 >
@@ -1136,9 +1159,10 @@ function BillingContent() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl font-semibold bg-rose-600 text-white hover:bg-rose-700"
+                  disabled={voiding}
+                  className="px-4 py-2 rounded-xl font-semibold bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-60"
                 >
-                  Confirm Void Bill
+                  {voiding ? "Voiding..." : "Confirm Void Bill"}
                 </button>
               </div>
             </form>

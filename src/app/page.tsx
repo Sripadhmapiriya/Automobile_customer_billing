@@ -15,6 +15,7 @@ import {
   Wallet,
   CalendarClock,
   TrendingUp,
+  Download,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { MotokraftLoader } from "@/components/MotokraftLoader";
@@ -134,6 +135,14 @@ export default function DashboardPage() {
             <span className="w-2 h-2 rounded-full bg-[#FF4D15]" />
             <span>{nowText || "Live"}</span>
           </div>
+
+          <a
+            href="/api/reports/export?type=bills"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white border border-slate-200 text-[#141824] hover:bg-slate-50 transition"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Sales Report
+          </a>
 
           {data?.role === "owner" && (
             <button
