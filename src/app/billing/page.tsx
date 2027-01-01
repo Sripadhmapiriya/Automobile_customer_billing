@@ -191,13 +191,24 @@ function BillingContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, openJobs]);
 
-  const subtotal = cart.reduce((s, i) => s + i.qty * i.unit_price, 0);
+  const subtotal = Number(
+    cart.reduce((s, i) => s + i.qty * i.unit_price, 0).toFixed(2)
+  );
   const gstTotal = isGst
-    ? cart.reduce((s, i) => s + (i.qty * i.unit_price * i.gst_rate) / 100, 0)
+    ? Number(
+        cart
+          .reduce((s, i) => s + (i.qty * i.unit_price * i.gst_rate) / 100, 0)
+          .toFixed(2)
+      )
     : 0;
-  const discNum = Number(discount || 0);
-  const grandTotal = Math.max(0, Number((subtotal + gstTotal - Math.max(0, discNum)).toFixed(2)));
-  const paidNum = customPaidEdited ? Number(amountReceived || 0) : grandTotal;
+  const discNum = Number(Number(discount || 0).toFixed(2));
+  const grandTotal = Math.max(
+    0,
+    Number((subtotal + gstTotal - Math.max(0, discNum)).toFixed(2))
+  );
+  const paidNum = customPaidEdited
+    ? Number(Number(amountReceived || 0).toFixed(2))
+    : grandTotal;
   const balanceDue = Math.max(0, Number((grandTotal - paidNum).toFixed(2)));
 
   useEffect(() => {
@@ -391,6 +402,19 @@ function BillingContent() {
           balanceDue > 0 ? `, Balance Due ${formatINR(balanceDue)}` : ""
         }. Ride safe!`;
         window.open(buildWhatsAppUrl(customerPhone, msg), "_blank");
+      }
+
+      if (status !== "held") {
+        setParts((prev) =>
+          prev.map((p) => {
+            const sold = cart
+              .filter((c) => c.part_id === p.id && !c.from_job_card)
+              .reduce((sum, c) => sum + c.qty, 0);
+            return sold > 0 && !p.is_service
+              ? { ...p, stock_qty: Math.max(0, p.stock_qty - sold) }
+              : p;
+          })
+        );
       }
 
       if (status !== "held" && openPrint) {
@@ -821,7 +845,11 @@ function BillingContent() {
                   type="number"
                   min="0"
                   step="0.01"
-                  value={customPaidEdited ? amountReceived : String(grandTotal)}
+                  value={
+                    customPaidEdited
+                      ? amountReceived
+                      : Number(grandTotal.toFixed(2)).toString()
+                  }
                   onChange={(e) => {
                     setErrorMsg("");
                     setCustomPaidEdited(true);
@@ -952,9 +980,9 @@ function BillingContent() {
 
       {/* Held Bills Modal */}
       {showHeldModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
-            <div className="flex items-center justify-between mb-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3">
+          <div className="bg-white rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between mb-3 shrink-0">
               <h3 className="text-base font-bold text-[#141824]">Held Bills</h3>
               <button
                 onClick={() => setShowHeldModal(false)}
@@ -963,7 +991,7 @@ function BillingContent() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="space-y-2.5">
+            <div className="space-y-2.5 overflow-y-auto pr-1">
               {heldBills.map((hb) => (
                 <button
                   key={hb.id}

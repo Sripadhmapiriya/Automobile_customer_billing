@@ -365,7 +365,9 @@ export default function InventoryPage() {
         <h2 className="text-sm font-bold text-[#141824] mb-3">
           Recent Stock-In Purchases
         </h2>
-        {purchases.length > 0 ? (
+        {loadingParts ? (
+          <p className="text-xs text-slate-400">Loading stock-in history...</p>
+        ) : purchases.length > 0 ? (
           <div className="space-y-2 text-xs">
             {purchases.map((pu) => (
               <div

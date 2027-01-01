@@ -442,15 +442,15 @@ export default function CustomersPage() {
 
       {/* Collect Due Payment Modal */}
       {collectTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-3">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3">
+          <div className="bg-white rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between mb-2 shrink-0">
               <div>
-                <h3 className="text-base font-bold text-[#141824]">
+                <h3 className="text-sm sm:text-base font-bold text-[#141824]">
                   Collect Due Payment
                 </h3>
-                <p className="text-xs text-slate-500">
-                  {collectTarget.bill_no} · {collectTarget.customer_name} (Balance:{" "}
+                <p className="text-[11px] text-slate-500">
+                  {collectTarget.bill_no} · {collectTarget.customer_name} (Bal:{" "}
                   {formatINR(collectTarget.balance_amount)})
                 </p>
               </div>
@@ -461,7 +461,7 @@ export default function CustomersPage() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleCollect} className="space-y-3 text-xs">
+            <form onSubmit={handleCollect} className="space-y-2.5 text-xs overflow-y-auto pr-1">
               <div>
                 <label className="font-semibold text-slate-600 block mb-1">
                   Amount Received (₹) *
