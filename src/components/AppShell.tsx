@@ -135,10 +135,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       .toUpperCase() || "MK";
 
   const sidebarContent = (
-    <div className="flex flex-col h-full max-h-screen bg-[#131722] text-white rounded-[24px] p-4 shadow-xl overflow-y-auto [scrollbar-width:thin]">
+    <div className="flex flex-col h-full max-h-screen bg-[#131722] text-white rounded-[24px] p-3.5 shadow-xl overflow-hidden">
       {/* Brand */}
-      <div className="px-2 pt-1 pb-4 border-b border-white/10 flex items-center justify-between shrink-0">
-        <MotokraftLogo size={36} lightText />
+      <div className="px-2 pt-0.5 pb-3 border-b border-white/10 flex items-center justify-between shrink-0">
+        <MotokraftLogo size={32} lightText />
         <button
           onClick={() => setMobileOpen(false)}
           className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white"
@@ -149,7 +149,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Nav Links */}
-      <nav className="flex-1 min-h-0 overflow-y-auto py-3 space-y-1">
+      <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-2 space-y-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {visibleNav.map((item) => {
           const active =
             item.href === "/"
@@ -160,15 +160,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={item.href}
               href={item.href}
               onClick={() => setMobileOpen(false)}
-              className={`group flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+              className={`group flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-all duration-200 ${
                 active
-                  ? "bg-[#FF4D15] text-white shadow-md shadow-[#FF4D15]/25 translate-x-0.5"
-                  : "text-slate-300 hover:bg-white/8 hover:text-white hover:translate-x-1"
+                  ? "bg-[#FF4D15] text-white shadow-md shadow-[#FF4D15]/25"
+                  : "text-slate-300 hover:bg-white/8 hover:text-white"
               }`}
             >
-              <span className="transition-transform duration-200 group-hover:scale-110">
-                {item.icon}
-              </span>
+              <span>{item.icon}</span>
               <span>{item.label}</span>
             </Link>
           );
@@ -182,14 +180,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           sessionStorage.setItem(TOUR_STORAGE_KEY, "0");
           setTourOpen(true);
         }}
-        className="mb-3 flex items-center justify-center gap-2 w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-[#FF8A65] border border-white/10 transition cursor-pointer"
+        className="mb-2 flex items-center justify-center gap-2 w-full px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-[#FF8A65] border border-white/10 transition cursor-pointer shrink-0"
       >
         <Compass className="w-4 h-4" />
         Interactive Tour Guide
       </button>
 
       {/* User Card */}
-      <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-2 px-1">
+      <div className="pt-2.5 border-t border-white/10 flex items-center justify-between gap-2 px-1 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-full bg-[#FF4D15] flex items-center justify-center text-xs font-bold text-white shrink-0">
             {initials}
@@ -261,7 +259,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <main
           key={pathname}
-          className="flex-1 p-4 pb-24 md:p-6 lg:pb-6 max-w-[1440px] w-full mx-auto animate-page-enter"
+          className="flex-1 p-4 md:p-6 max-w-[1440px] w-full mx-auto animate-page-enter"
         >
           {isBlockedForStaff ? (
             <div className="max-w-md mx-auto mt-16 bg-white rounded-3xl p-8 border border-slate-200 text-center shadow-sm">
@@ -283,31 +281,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             children
           )}
         </main>
-
-        {/* Mobile Bottom Quick-Nav Bar */}
-        <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#131722]/95 backdrop-blur-md border-t border-white/10 px-2 py-1.5 grid grid-cols-4 gap-1 no-print">
-          {[
-            { label: "Home", href: "/", icon: <LayoutDashboard className="w-4 h-4" /> },
-            { label: "Billing", href: "/billing", icon: <Receipt className="w-4 h-4" /> },
-            { label: "Jobs", href: "/job-cards", icon: <Wrench className="w-4 h-4" /> },
-            { label: "Stock", href: "/inventory", icon: <Package className="w-4 h-4" /> },
-          ].map((tab) => {
-            const active =
-              tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
-            return (
-              <Link
-                key={tab.href}
-                href={tab.href}
-                className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition ${
-                  active ? "text-[#FF4D15] bg-white/10" : "text-slate-300"
-                }`}
-              >
-                {tab.icon}
-                <span className="mt-0.5">{tab.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
       </div>
 
       <TourGuide open={tourOpen} onClose={() => setTourOpen(false)} />

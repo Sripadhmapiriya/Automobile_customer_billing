@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Plus, Search, PackagePlus, AlertTriangle, Edit2, Trash2, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import { Toast, ToastState } from "@/components/Toast";
 import { formatINR } from "@/lib/format";
 
@@ -35,6 +36,7 @@ export default function InventoryPage() {
   const [q, setQ] = useState("");
   const [openAdd, setOpenAdd] = useState(false);
   const [editPart, setEditPart] = useState<Part | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Part | null>(null);
   const [stockInPart, setStockInPart] = useState<Part | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [userRole, setUserRole] = useState<"owner" | "staff">("staff");
@@ -156,10 +158,14 @@ export default function InventoryPage() {
     load(q);
   };
 
-  const handleDeletePart = async (p: Part) => {
-    if (!confirm(`Delete part "${p.name}"?`)) return;
-    const res = await fetch(`/api/parts?id=${p.id}`, { method: "DELETE" });
-    if (res.ok) load(q);
+  const handleDeletePart = async () => {
+    if (!deleteTarget) return;
+    const res = await fetch(`/api/parts?id=${deleteTarget.id}`, { method: "DELETE" });
+    setDeleteTarget(null);
+    if (res.ok) {
+      showToast(`Deleted part ${deleteTarget.sku}`);
+      load(q);
+    }
   };
 
   const handleStockIn = async (e: React.FormEvent) => {
@@ -314,7 +320,7 @@ export default function InventoryPage() {
                         </button>
                         {userRole === "owner" && (
                           <button
-                            onClick={() => handleDeletePart(p)}
+                            onClick={() => setDeleteTarget(p)}
                             className="p-1.5 rounded-lg hover:bg-rose-50 text-rose-600"
                             title="Delete"
                           >
@@ -756,6 +762,16 @@ export default function InventoryPage() {
           </div>
         </div>
       )}
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Spare Part?"
+        message={`Delete "${deleteTarget?.name || ""}" (${deleteTarget?.sku || ""}) from inventory?`}
+        confirmLabel="Delete Part"
+        danger
+        onConfirm={handleDeletePart}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
       <Toast toast={toast} onClose={() => setToast(null)} />
     </AppShell>
   );

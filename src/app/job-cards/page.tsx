@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import { WheelSpinnerSvg } from "@/components/BikeIcons";
 import { Toast, ToastState } from "@/components/Toast";
 import { buildWhatsAppUrl, formatINR } from "@/lib/format";
@@ -101,6 +102,7 @@ export default function JobCardsPage() {
   const [loadingJobs, setLoadingJobs] = useState(true);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [page, setPage] = useState(1);
+  const [statusConfirm, setStatusConfirm] = useState<{ job: JobCard; status: string } | null>(null);
 
   const showToast = (message: string, type: "success" | "error" = "success") => {
     setToast({ message, type });
@@ -182,11 +184,10 @@ export default function JobCardsPage() {
     delivered: 3,
   };
 
-  const handleStatusChange = async (job: JobCard, status: string) => {
-    if (status === job.status) return;
-    if (!confirm(`Change ${job.job_no} status to "${status.replace("_", " ").toUpperCase()}"?`)) {
-      return;
-    }
+  const executeStatusChange = async () => {
+    if (!statusConfirm) return;
+    const { job, status } = statusConfirm;
+    setStatusConfirm(null);
     const res = await fetch(`/api/job-cards/${job.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -350,7 +351,11 @@ export default function JobCardsPage() {
                   <select
                     value={job.status}
                     disabled={job.status === "delivered"}
-                    onChange={(e) => handleStatusChange(job, e.target.value)}
+                    onChange={(e) => {
+                      if (e.target.value !== job.status) {
+                        setStatusConfirm({ job, status: e.target.value });
+                      }
+                    }}
                     className="text-xs font-semibold bg-[#F4F5F9] border border-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none disabled:opacity-60"
                   >
                     <option value="waiting" disabled={(STATUS_ORDER[job.status] ?? 0) > 0}>
@@ -831,6 +836,15 @@ export default function JobCardsPage() {
           </div>
         </div>
       )}
+      <ConfirmModal
+        open={Boolean(statusConfirm)}
+        title="Update Job Status?"
+        message={`Change ${statusConfirm?.job.job_no || ""} status to "${(statusConfirm?.status || "").replace("_", " ").toUpperCase()}"?`}
+        confirmLabel="Update Status"
+        onConfirm={executeStatusChange}
+        onCancel={() => setStatusConfirm(null)}
+      />
+
       <Toast toast={toast} onClose={() => setToast(null)} />
     </AppShell>
   );

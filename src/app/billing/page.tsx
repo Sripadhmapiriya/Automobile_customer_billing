@@ -17,6 +17,7 @@ import {
   Ban,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import { Toast, ToastState } from "@/components/Toast";
 import { buildWhatsAppUrl, formatINR } from "@/lib/format";
 import { isValidPhone, isValidVehicleNo } from "@/lib/validation";
@@ -133,6 +134,7 @@ function BillingContent() {
   const [showHeldModal, setShowHeldModal] = useState(false);
   const [showJobModal, setShowJobModal] = useState(false);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [confirmHoldOpen, setConfirmHoldOpen] = useState(false);
   const [voidTarget, setVoidTarget] = useState<RecentBill | null>(null);
   const [voidReason, setVoidReason] = useState("");
   const [saving, setSaving] = useState(false);
@@ -317,14 +319,15 @@ function BillingContent() {
     setHeldBills((prev) => prev.filter((item) => item.id !== hb.id));
   };
 
-  const handleSave = async (status: "paid" | "held", openPrint: boolean) => {
+  const handleSave = async (status: "paid" | "held", openPrint: boolean, skipConfirm = false) => {
     if (cart.length === 0) {
       setErrorMsg("Add at least one spare part or labour item.");
       return;
     }
 
-    if (status === "held") {
-      if (!confirm("Hold this bill for later?")) return;
+    if (status === "held" && !skipConfirm) {
+      setConfirmHoldOpen(true);
+      return;
     }
 
     if (status !== "held") {
@@ -711,7 +714,10 @@ function BillingContent() {
               ref={custInputRef}
               type="text"
               value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
+              onChange={(e) => {
+                setErrorMsg("");
+                setCustomerName(e.target.value);
+              }}
               placeholder="Customer name (F3)"
               className="w-full bg-white/8 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-[#FF4D15]"
             />
@@ -720,20 +726,22 @@ function BillingContent() {
                 type="text"
                 maxLength={10}
                 value={customerPhone}
-                onChange={(e) =>
-                  setCustomerPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
-                }
+                onChange={(e) => {
+                  setErrorMsg("");
+                  setCustomerPhone(e.target.value.replace(/\D/g, "").slice(0, 10));
+                }}
                 placeholder="10-digit Mobile"
                 className="w-full bg-white/8 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-[#FF4D15]"
               />
               <input
                 type="text"
                 value={vehicleNo}
-                onChange={(e) =>
+                onChange={(e) => {
+                  setErrorMsg("");
                   setVehicleNo(
                     e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")
-                  )
-                }
+                  );
+                }}
                 placeholder="Vehicle No (TN09...)"
                 className="w-full bg-white/8 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-400 uppercase focus:outline-none focus:border-[#FF4D15]"
               />
@@ -759,7 +767,10 @@ function BillingContent() {
                 type="number"
                 min="0"
                 value={discount}
-                onChange={(e) => setDiscount(e.target.value)}
+                onChange={(e) => {
+                  setErrorMsg("");
+                  setDiscount(e.target.value);
+                }}
                 className="w-16 bg-white/10 rounded-lg px-2 py-1 text-right text-xs font-semibold focus:outline-none"
               />
             </div>
@@ -812,6 +823,7 @@ function BillingContent() {
                   step="0.01"
                   value={customPaidEdited ? amountReceived : String(grandTotal)}
                   onChange={(e) => {
+                    setErrorMsg("");
                     setCustomPaidEdited(true);
                     setAmountReceived(e.target.value);
                   }}
@@ -1092,6 +1104,18 @@ function BillingContent() {
           </div>
         </div>
       )}
+      <ConfirmModal
+        open={confirmHoldOpen}
+        title="Hold Bill for Later?"
+        message="This will save the current items, customer details, and discount in Held Bills without deducting stock or generating an invoice number."
+        confirmLabel="Hold Bill"
+        onConfirm={() => {
+          setConfirmHoldOpen(false);
+          handleSave("held", false, true);
+        }}
+        onCancel={() => setConfirmHoldOpen(false)}
+      />
+
       <Toast toast={toast} onClose={() => setToast(null)} />
     </AppShell>
   );

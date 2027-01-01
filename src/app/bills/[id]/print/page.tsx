@@ -300,7 +300,17 @@ export default function BillPrintPage() {
             </div>
           )}
           <div className="flex justify-between text-base font-bold text-[#141824] pt-1 border-t border-slate-200">
-            <span>Grand Total ({bill.payment_mode.toUpperCase()})</span>
+            <span>
+              Grand Total (
+              {bill.status === "void"
+                ? "VOIDED"
+                : bill.status === "due"
+                ? "DUE / PAY LATER"
+                : bill.status === "partial"
+                ? "PART PAID"
+                : bill.payment_mode.toUpperCase()}
+              )
+            </span>
             <span>{formatINR(bill.grand_total)}</span>
           </div>
           {Number(bill.balance_amount) > 0 && (

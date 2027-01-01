@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Plus, Users, Wrench, Package, Edit2, Trash2, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import { formatINR } from "@/lib/format";
 import { isValidPhone } from "@/lib/validation";
 
@@ -35,6 +36,7 @@ export default function MechanicsPage() {
   const [filterMech, setFilterMech] = useState("all");
   const [openAdd, setOpenAdd] = useState(false);
   const [editMech, setEditMech] = useState<Mechanic | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Mechanic | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [loadingMech, setLoadingMech] = useState(true);
   const [userRole, setUserRole] = useState<"owner" | "staff">("staff");
@@ -67,7 +69,7 @@ export default function MechanicsPage() {
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
-    if (form.phone && !isValidPhone(form.phone)) {
+    if (form.phone.trim() && !isValidPhone(form.phone)) {
       setErrorMsg("Phone number must be exactly 10 digits.");
       return;
     }
@@ -90,7 +92,7 @@ export default function MechanicsPage() {
     e.preventDefault();
     if (!editMech) return;
     setErrorMsg("");
-    if (editMech.phone && !isValidPhone(editMech.phone)) {
+    if (editMech.phone.trim() && !isValidPhone(editMech.phone)) {
       setErrorMsg("Phone number must be exactly 10 digits.");
       return;
     }
@@ -99,15 +101,19 @@ export default function MechanicsPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(editMech),
     });
-    if (res.ok) {
-      setEditMech(null);
-      load(filterMech);
+    const data = await res.json();
+    if (!res.ok) {
+      setErrorMsg(data.error || "Could not update mechanic");
+      return;
     }
+    setEditMech(null);
+    load(filterMech);
   };
 
-  const handleDelete = async (m: Mechanic) => {
-    if (!confirm(`Delete mechanic "${m.name}"?`)) return;
-    const res = await fetch(`/api/mechanics?id=${m.id}`, { method: "DELETE" });
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    const res = await fetch(`/api/mechanics?id=${deleteTarget.id}`, { method: "DELETE" });
+    setDeleteTarget(null);
     if (res.ok) load(filterMech);
   };
 
@@ -179,7 +185,7 @@ export default function MechanicsPage() {
                 </button>
                 {userRole === "owner" && (
                   <button
-                    onClick={() => handleDelete(m)}
+                    onClick={() => setDeleteTarget(m)}
                     className="p-1.5 rounded-lg hover:bg-rose-500/20 text-rose-500"
                     title="Delete Mechanic"
                   >
@@ -309,14 +315,12 @@ export default function MechanicsPage() {
                   10-Digit Phone Number
                 </label>
                 <input
-                  maxLength={10}
                   value={form.phone}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      phone: e.target.value.replace(/\D/g, "").slice(0, 10),
-                    })
-                  }
+                  onChange={(e) => {
+                    setErrorMsg("");
+                    setForm({ ...form, phone: e.target.value });
+                  }}
+                  placeholder="e.g. 9840111223"
                   className="w-full px-3 py-2 rounded-xl border border-slate-200"
                 />
               </div>
@@ -373,15 +377,12 @@ export default function MechanicsPage() {
                 className="w-full px-3 py-2 rounded-xl border border-slate-200"
               />
               <input
-                maxLength={10}
                 placeholder="10-digit Phone"
                 value={editMech.phone}
-                onChange={(e) =>
-                  setEditMech({
-                    ...editMech,
-                    phone: e.target.value.replace(/\D/g, "").slice(0, 10),
-                  })
-                }
+                onChange={(e) => {
+                  setErrorMsg("");
+                  setEditMech({ ...editMech, phone: e.target.value });
+                }}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200"
               />
               <input
@@ -412,6 +413,15 @@ export default function MechanicsPage() {
           </div>
         </div>
       )}
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Mechanic?"
+        message={`Delete mechanic "${deleteTarget?.name || ""}" from the workshop list?`}
+        confirmLabel="Delete Mechanic"
+        danger
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </AppShell>
   );
 }

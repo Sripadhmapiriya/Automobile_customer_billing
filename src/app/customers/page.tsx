@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import { buildWhatsAppUrl, formatINR } from "@/lib/format";
 import { isValidPhone, isValidVehicleNo } from "@/lib/validation";
 
@@ -79,6 +80,7 @@ export default function CustomersPage() {
   const [collectNotes, setCollectNotes] = useState("");
 
   const [editCust, setEditCust] = useState<Customer | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Customer | null>(null);
   const [custError, setCustError] = useState("");
 
   const reloadData = (queryText = q, signal?: AbortSignal) => {
@@ -159,9 +161,10 @@ export default function CustomersPage() {
     }
   };
 
-  const handleDeleteCustomer = async (c: Customer) => {
-    if (!confirm(`Delete customer ${c.name} (${c.vehicle_no})?`)) return;
-    const res = await fetch(`/api/customers?id=${c.id}`, { method: "DELETE" });
+  const handleDeleteCustomer = async () => {
+    if (!deleteTarget) return;
+    const res = await fetch(`/api/customers?id=${deleteTarget.id}`, { method: "DELETE" });
+    setDeleteTarget(null);
     if (res.ok) reloadData(q);
   };
 
@@ -245,7 +248,9 @@ export default function CustomersPage() {
           <h2 className="text-sm font-bold text-[#141824] mb-3">
             Past Bills matching &quot;{q}&quot;
           </h2>
-          {history.length > 0 ? (
+          {searching ? (
+            <p className="text-xs text-slate-400">Searching bills...</p>
+          ) : history.length > 0 ? (
             <div className="space-y-2 text-xs">
               {history.map((b) => (
                 <div
@@ -350,7 +355,7 @@ export default function CustomersPage() {
                         </button>
                         {userRole === "owner" && (
                           <button
-                            onClick={() => handleDeleteCustomer(c)}
+                            onClick={() => setDeleteTarget(c)}
                             className="p-1.5 rounded-lg hover:bg-rose-50 text-rose-600"
                             title="Delete Customer"
                           >
@@ -438,7 +443,7 @@ export default function CustomersPage() {
       {/* Collect Due Payment Modal */}
       {collectTarget && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+          <div className="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-3">
               <div>
                 <h3 className="text-base font-bold text-[#141824]">
@@ -589,6 +594,15 @@ export default function CustomersPage() {
           </div>
         </div>
       )}
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Customer?"
+        message={`Delete customer ${deleteTarget?.name || ""} (${deleteTarget?.vehicle_no || ""})?`}
+        confirmLabel="Delete"
+        danger
+        onConfirm={handleDeleteCustomer}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </AppShell>
   );
 }

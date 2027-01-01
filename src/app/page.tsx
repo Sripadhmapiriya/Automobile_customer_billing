@@ -157,12 +157,24 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* KPI Strip */}
+      {/* Main Dashboard Content or Skeleton */}
       {!data ? (
-        <div className="bg-white rounded-3xl border border-slate-200/70 py-14 mb-5">
-          <MotokraftLoader label="Loading shop metrics..." />
+        <div className="space-y-5">
+          <div className="bg-white rounded-3xl border border-slate-200/70 py-10">
+            <MotokraftLoader label="Loading shop metrics..." />
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className="lg:col-span-8 h-72 rounded-3xl bg-white border border-slate-200/70 animate-pulse" />
+            <div className="lg:col-span-4 h-72 rounded-3xl bg-slate-900/90 animate-pulse" />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="h-44 rounded-3xl bg-white border border-slate-200/70 animate-pulse" />
+            <div className="h-44 rounded-3xl bg-white border border-slate-200/70 animate-pulse" />
+            <div className="h-44 rounded-3xl bg-white border border-slate-200/70 animate-pulse" />
+          </div>
         </div>
       ) : (
+      <>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5 mb-5">
         {/* Hero Coral Card */}
         <div className="col-span-2 md:col-span-1 bg-[#FF4D15] text-white rounded-2xl p-4 shadow-md shadow-[#FF4D15]/20 flex flex-col justify-between min-h-[120px] animate-stagger stagger-1 card-hover btn-shimmer">
@@ -237,7 +249,6 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
-      )}
 
       {/* Main 2-Column Section */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-5">
@@ -551,6 +562,8 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+      </>
+      )}
 
       {/* Close the Day Modal */}
       {closeOpen && (

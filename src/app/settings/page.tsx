@@ -10,6 +10,7 @@ import {
   Eye,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import { MotokraftLogo } from "@/components/MotokraftLogo";
 
 interface SettingsData {
@@ -43,6 +44,12 @@ export default function SettingsPage() {
   const [users, setUsers] = useState<StaffUser[]>([]);
   const [savedMsg, setSavedMsg] = useState("");
   const [previewMode, setPreviewMode] = useState<"a4" | "thermal">("a4");
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    message: string;
+    danger?: boolean;
+    onConfirm: () => void;
+  } | null>(null);
   const [newUser, setNewUser] = useState({
     name: "",
     email: "",
@@ -111,31 +118,50 @@ export default function SettingsPage() {
     }
   };
 
-  const toggleUserActive = async (u: StaffUser) => {
-    if (!confirm(`${u.active ? "Disable" : "Enable"} login for ${u.name}?`)) return;
-    const res = await fetch("/api/settings", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: u.id, active: !u.active }),
+  const toggleUserActive = (u: StaffUser) => {
+    setConfirmAction({
+      title: `${u.active ? "Disable" : "Enable"} User?`,
+      message: `${u.active ? "Disable" : "Enable"} login access for ${u.name} (${u.email})?`,
+      onConfirm: async () => {
+        setConfirmAction(null);
+        const res = await fetch("/api/settings", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: u.id, active: !u.active }),
+        });
+        if (res.ok) load();
+      },
     });
-    if (res.ok) load();
   };
 
-  const toggleUserRole = async (u: StaffUser) => {
+  const toggleUserRole = (u: StaffUser) => {
     const nextRole = u.role === "owner" ? "staff" : "owner";
-    if (!confirm(`Change ${u.name}'s role to ${nextRole.toUpperCase()}?`)) return;
-    const res = await fetch("/api/settings", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: u.id, role: nextRole }),
+    setConfirmAction({
+      title: "Change User Role?",
+      message: `Change ${u.name}'s role to ${nextRole.toUpperCase()}?`,
+      onConfirm: async () => {
+        setConfirmAction(null);
+        const res = await fetch("/api/settings", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: u.id, role: nextRole }),
+        });
+        if (res.ok) load();
+      },
     });
-    if (res.ok) load();
   };
 
-  const deleteUser = async (u: StaffUser) => {
-    if (!confirm(`Delete user ${u.name} (${u.email})?`)) return;
-    const res = await fetch(`/api/settings?userId=${u.id}`, { method: "DELETE" });
-    if (res.ok) load();
+  const deleteUser = (u: StaffUser) => {
+    setConfirmAction({
+      title: "Delete User?",
+      message: `Permanently delete user ${u.name} (${u.email})?`,
+      danger: true,
+      onConfirm: async () => {
+        setConfirmAction(null);
+        const res = await fetch(`/api/settings?userId=${u.id}`, { method: "DELETE" });
+        if (res.ok) load();
+      },
+    });
   };
 
   return (
@@ -523,6 +549,14 @@ export default function SettingsPage() {
           </button>
         </form>
       </div>
+      <ConfirmModal
+        open={Boolean(confirmAction)}
+        title={confirmAction?.title || ""}
+        message={confirmAction?.message || ""}
+        danger={confirmAction?.danger}
+        onConfirm={() => confirmAction?.onConfirm()}
+        onCancel={() => setConfirmAction(null)}
+      />
     </AppShell>
   );
 }

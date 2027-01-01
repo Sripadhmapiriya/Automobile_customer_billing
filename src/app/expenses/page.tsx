@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Plus, Wallet, Lock, Edit2, Trash2, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import { Toast, ToastState } from "@/components/Toast";
 import { formatINR } from "@/lib/format";
 
@@ -33,6 +34,7 @@ export default function ExpensesPage() {
   const [closings, setClosings] = useState<DayClosing[]>([]);
   const [openAdd, setOpenAdd] = useState(false);
   const [editExp, setEditExp] = useState<Expense | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Expense | null>(null);
   const [form, setForm] = useState({ title: "", category: "Petty Cash", amount: "", notes: "" });
   const [loadingExp, setLoadingExp] = useState(true);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -84,9 +86,10 @@ export default function ExpensesPage() {
     }
   };
 
-  const handleDelete = async (ex: Expense) => {
-    if (!confirm(`Delete expense "${ex.title}" (${formatINR(ex.amount)})?`)) return;
-    const res = await fetch(`/api/expenses?id=${ex.id}`, { method: "DELETE" });
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    const res = await fetch(`/api/expenses?id=${deleteTarget.id}`, { method: "DELETE" });
+    setDeleteTarget(null);
     if (res.ok) load();
   };
 
@@ -146,7 +149,7 @@ export default function ExpensesPage() {
                     <Edit2 className="w-3.5 h-3.5" />
                   </button>
                   <button
-                    onClick={() => handleDelete(ex)}
+                    onClick={() => setDeleteTarget(ex)}
                     className="p-1.5 rounded-lg hover:bg-rose-50 text-rose-600"
                     title="Delete Expense"
                   >
@@ -335,6 +338,16 @@ export default function ExpensesPage() {
           </div>
         </div>
       )}
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Expense?"
+        message={`Delete expense "${deleteTarget?.title || ""}" (${formatINR(deleteTarget?.amount || 0)})?`}
+        confirmLabel="Delete"
+        danger
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
       <Toast toast={toast} onClose={() => setToast(null)} />
     </AppShell>
   );
