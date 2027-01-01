@@ -40,6 +40,7 @@ interface ShopSettings {
   phone: string;
   gstin: string;
   invoice_footer: string;
+  logo_url?: string;
 }
 
 export default function BillPrintPage() {
@@ -143,7 +144,30 @@ export default function BillPrintPage() {
           }`}
         >
           <div>
-            <MotokraftLogo size={mode === "thermal" ? 28 : 36} lightText={false} />
+            <div className={`flex items-center gap-2.5 ${mode === "thermal" ? "justify-center" : ""}`}>
+              {settings?.logo_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={settings.logo_url}
+                  alt={settings.shop_name || "Shop Logo"}
+                  className={mode === "thermal" ? "w-8 h-8 object-contain" : "w-10 h-10 object-contain rounded-lg"}
+                />
+              ) : (
+                <MotokraftLogo
+                  size={mode === "thermal" ? 28 : 36}
+                  showText={false}
+                  lightText={false}
+                />
+              )}
+              <div className="text-left">
+                <div className="text-[15px] font-bold tracking-tight text-[#141824]">
+                  {settings?.shop_name || "Motokraft"}
+                </div>
+                <div className="text-[11px] font-medium text-slate-500">
+                  {settings?.tagline || "Service & Billing"}
+                </div>
+              </div>
+            </div>
             <p className="text-slate-500 mt-1.5">{settings?.address}</p>
             <p className="text-slate-500">
               Phone: {settings?.phone}

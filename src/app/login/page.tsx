@@ -2,17 +2,36 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ShieldCheck, UserCheck } from "lucide-react";
+import {
+  ArrowRight,
+  ShieldCheck,
+  UserCheck,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  Zap,
+  Wrench,
+  Printer,
+  MessageCircle,
+} from "lucide-react";
 import { MotokraftLogo } from "@/components/MotokraftLogo";
+import { MotorcycleAnimatedSvg } from "@/components/BikeIcons";
 
 export default function LoginPage() {
   const router = useRouter();
+  const [roleTab, setRoleTab] = useState<"owner" | "staff">("owner");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const doLogin = async (e?: React.FormEvent, overrideEmail?: string, overridePassword?: string) => {
+  const doLogin = async (
+    e?: React.FormEvent,
+    overrideEmail?: string,
+    overridePassword?: string
+  ) => {
     if (e) e.preventDefault();
     setError("");
     setLoading(true);
@@ -39,7 +58,8 @@ export default function LoginPage() {
     }
   };
 
-  const quickFill = (role: "owner" | "staff") => {
+  const launchDemo = (role: "owner" | "staff") => {
+    setRoleTab(role);
     const em = role === "owner" ? "owner@motokraft.in" : "staff@motokraft.in";
     const pw = role === "owner" ? "owner123" : "staff123";
     setEmail(em);
@@ -48,77 +68,209 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F5F9] flex items-center justify-center p-4">
-      <div className="w-full max-w-4xl grid md:grid-cols-2 bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden animate-page-enter">
-        {/* Left Dark Brand Panel */}
-        <div className="bg-[#131722] text-white p-8 md:p-10 flex flex-col justify-between">
-          <div>
-            <MotokraftLogo size={42} lightText />
-            <h1 className="text-2xl md:text-3xl font-bold mt-8 leading-snug">
-              Smart Job Cards &amp;{" "}
-              <span className="text-[#FF4D15]">Fast GST Billing</span> for your
-              Bike Workshop.
+    <div className="min-h-screen relative overflow-hidden bg-[#F5F6FA] text-[#141824] flex flex-col justify-between p-4 md:p-8">
+      {/* Soft Light Studio Radial Tints */}
+      <div
+        className="pointer-events-none absolute -top-32 -left-32 w-[520px] h-[520px] rounded-full opacity-35 blur-[110px] animate-float-slow"
+        style={{ background: "radial-gradient(circle, #FF4D15 0%, transparent 70%)" }}
+      />
+      <div
+        className="pointer-events-none absolute -bottom-32 -right-24 w-[480px] h-[480px] rounded-full opacity-25 blur-[120px] animate-float-slow"
+        style={{
+          background: "radial-gradient(circle, #94A3B8 0%, transparent 70%)",
+          animationDelay: "2.5s",
+        }}
+      />
+
+      {/* Light Blueprint Grid */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.45]"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, #E2E8F0 1px, transparent 1px), linear-gradient(to bottom, #E2E8F0 1px, transparent 1px)",
+          backgroundSize: "44px 44px",
+        }}
+      />
+
+      {/* Automobile SVG Backdrop Elements */}
+      {/* 1. Top-Left Rotating Spoked Bike Wheel */}
+      <svg
+        className="pointer-events-none absolute -top-20 -left-20 w-80 h-80 text-slate-900/[0.06] animate-spin"
+        style={{ animationDuration: "45s" }}
+        viewBox="0 0 120 120"
+        fill="none"
+      >
+        <circle cx="60" cy="60" r="52" stroke="currentColor" strokeWidth="6" />
+        <circle cx="60" cy="60" r="38" stroke="currentColor" strokeWidth="2" strokeDasharray="6 6" />
+        <circle cx="60" cy="60" r="12" stroke="#FF4D15" strokeWidth="4" />
+        <path
+          d="M60 8 V112 M8 60 H112 M23 23 L97 97 M97 23 L23 97"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+      </svg>
+
+      {/* 2. Top-Right Floating Wrench & Gear SVG */}
+      <svg
+        className="pointer-events-none absolute top-14 right-8 md:right-16 w-48 h-48 text-slate-900/[0.07] animate-float-slow"
+        viewBox="0 0 120 120"
+        fill="none"
+      >
+        <path
+          d="M84 22a18 18 0 0 0-22 22L28 78a8 8 0 0 0 11 11l34-34a18 18 0 0 0 22-22l-10 10-8-8 7-13z"
+          stroke="currentColor"
+          strokeWidth="4"
+          strokeLinejoin="round"
+        />
+        <circle cx="34" cy="84" r="2.5" fill="#FF4D15" />
+      </svg>
+
+      {/* 3. Bottom-Left Piston / Spark Plug SVG */}
+      <svg
+        className="pointer-events-none absolute bottom-10 left-8 md:left-16 w-44 h-44 text-slate-900/[0.07] animate-float-slow"
+        style={{ animationDelay: "1.5s" }}
+        viewBox="0 0 120 120"
+        fill="none"
+      >
+        <rect x="44" y="18" width="32" height="16" rx="4" stroke="currentColor" strokeWidth="3.5" />
+        <path d="M40 34 H80 V58 H40 Z" stroke="currentColor" strokeWidth="3.5" />
+        <path d="M52 58 V90 M68 58 V90" stroke="currentColor" strokeWidth="3.5" />
+        <circle cx="60" cy="96" r="10" stroke="#FF4D15" strokeWidth="3.5" />
+        <path d="M46 42 H74 M46 50 H74" stroke="#FF4D15" strokeWidth="2.5" />
+      </svg>
+
+      {/* 4. Bottom-Right Speedometer Dial SVG */}
+      <svg
+        className="pointer-events-none absolute -bottom-12 -right-12 w-72 h-72 text-slate-900/[0.06]"
+        viewBox="0 0 140 140"
+        fill="none"
+      >
+        <path
+          d="M25 95 A55 55 0 1 1 115 95"
+          stroke="currentColor"
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+        <path
+          d="M35 88 A44 44 0 0 1 102 52"
+          stroke="#FF4D15"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeDasharray="6 6"
+        />
+        <line x1="70" y1="75" x2="100" y2="45" stroke="#FF4D15" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="70" cy="75" r="7" fill="currentColor" />
+      </svg>
+
+      {/* Top Header */}
+      <header className="relative z-10 max-w-5xl w-full mx-auto flex items-center justify-between animate-stagger stagger-1">
+        <MotokraftLogo size={38} lightText={false} />
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs text-[11px] font-semibold text-slate-700">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          Workshop System Online
+        </div>
+      </header>
+
+      {/* Centerpiece Dark-Glass Cockpit Console on Light Blueprint */}
+      <main className="relative z-10 w-full max-w-[460px] mx-auto my-6 animate-page-enter">
+        {/* Animated Bike Riding Above Console */}
+        <div className="flex flex-col items-center mb-4 animate-stagger stagger-1">
+          <MotorcycleAnimatedSvg className="w-24 h-14 text-[#131722]" />
+          <div className="w-48 h-[2px] bg-gradient-to-r from-transparent via-[#FF4D15] to-transparent mt-1" />
+        </div>
+
+        {/* Sleek Dark Console Card */}
+        <div className="bg-[#131722] text-white rounded-[30px] p-6 md:p-8 shadow-[0_25px_60px_-15px_rgba(19,23,34,0.35)] border border-slate-800">
+          <div className="text-center mb-6">
+            <h1 className="text-2xl font-extrabold tracking-tight text-white">
+              Motokraft <span className="text-[#FF4D15]">Counter</span>
             </h1>
-            <p className="text-slate-400 text-sm mt-3 leading-relaxed">
-              Manage job cards, mechanic spare parts tracking, stock alerts,
-              WhatsApp updates, and daily cash closing — on desktop &amp; mobile.
+            <p className="text-xs text-slate-400 mt-1">
+              Select your role &amp; sign in to start billing
             </p>
           </div>
 
-          <div className="mt-8 pt-6 border-t border-white/10 space-y-2.5 text-xs text-slate-300">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#FF4D15]" />
-              Item-wise GST (5%, 12%, 18%, 28%) + Non-GST Mode
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#FF4D15]" />
-              A4 / A5 Invoice &amp; 80mm Thermal Receipt Print
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#FF4D15]" />
-              Built-in Interactive Tour Guide
-            </div>
+          {/* Sliding Role Selector */}
+          <div className="bg-white/8 border border-white/10 p-1 rounded-2xl grid grid-cols-2 mb-6">
+            <button
+              type="button"
+              onClick={() => setRoleTab("owner")}
+              className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
+                roleTab === "owner"
+                  ? "bg-[#FF4D15] text-white shadow-md shadow-[#FF4D15]/30"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              <ShieldCheck className="w-4 h-4" />
+              Owner
+            </button>
+            <button
+              type="button"
+              onClick={() => setRoleTab("staff")}
+              className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
+                roleTab === "staff"
+                  ? "bg-[#FF4D15] text-white shadow-md shadow-[#FF4D15]/30"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              <UserCheck className="w-4 h-4" />
+              Billing Staff
+            </button>
           </div>
-        </div>
 
-        {/* Right Login Form */}
-        <div className="p-8 md:p-10 flex flex-col justify-center">
-          <h2 className="text-xl font-bold text-[#141824]">Sign in to Motokraft</h2>
-          <p className="text-sm text-slate-500 mt-1">
-            Enter your credentials or use 1-click demo access below.
-          </p>
-
-          <form onSubmit={(e) => doLogin(e)} className="mt-6 space-y-4">
+          <form onSubmit={(e) => doLogin(e)} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
                 Email Address
               </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="owner@motokraft.in"
-                required
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF4D15]/30 focus:border-[#FF4D15]"
-              />
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={
+                    roleTab === "owner"
+                      ? "owner@motokraft.in"
+                      : "staff@motokraft.in"
+                  }
+                  required
+                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/8 border border-white/12 text-sm text-white placeholder:text-slate-500 focus:bg-white/12 focus:outline-none focus:ring-2 focus:ring-[#FF4D15]/40 focus:border-[#FF4D15] transition"
+                />
+              </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
                 Password
               </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF4D15]/30 focus:border-[#FF4D15]"
-              />
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type={showPw ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  required
+                  className="w-full pl-10 pr-10 py-3 rounded-xl bg-white/8 border border-white/12 text-sm text-white placeholder:text-slate-500 focus:bg-white/12 focus:outline-none focus:ring-2 focus:ring-[#FF4D15]/40 focus:border-[#FF4D15] transition"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPw((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  aria-label="Toggle password visibility"
+                >
+                  {showPw ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
             </div>
 
             {error && (
-              <div className="text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5">
+              <div className="text-xs font-medium text-rose-300 bg-rose-500/15 border border-rose-500/30 rounded-xl px-3.5 py-2.5">
                 {error}
               </div>
             )}
@@ -126,39 +278,55 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[#FF4D15] hover:bg-[#E6410E] text-white text-sm font-semibold shadow-md shadow-[#FF4D15]/20 transition disabled:opacity-60"
+              className="btn-shimmer w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-gradient-to-r from-[#FF4D15] to-[#FF6B3D] hover:brightness-110 text-white text-sm font-bold shadow-lg shadow-[#FF4D15]/30 transition disabled:opacity-60 cursor-pointer"
             >
-              {loading ? "Signing in..." : "Sign In"}
+              {loading ? "Starting Workshop..." : "Sign In to Workshop"}
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
-          {/* 1-Click Demo Buttons */}
-          <div className="mt-6 pt-5 border-t border-slate-100">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">
-              Quick Demo Access
+          {/* Quick Demo Launch */}
+          <div className="mt-6 pt-5 border-t border-white/10">
+            <div className="text-[10px] font-bold uppercase tracking-widest text-slate-500 text-center mb-2.5">
+              Instant Demo Access
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={() => quickFill("owner")}
-                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-200 hover:border-[#FF4D15] hover:bg-[#FF4D15]/5 text-xs font-semibold text-slate-700 transition"
+                onClick={() => launchDemo("owner")}
+                className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-white/8 hover:bg-white/14 border border-white/10 text-white text-xs font-semibold transition cursor-pointer"
               >
-                <ShieldCheck className="w-4 h-4 text-[#FF4D15]" />
-                Owner Login
+                <Zap className="w-3.5 h-3.5 text-[#FF4D15]" />
+                Owner Demo
               </button>
               <button
                 type="button"
-                onClick={() => quickFill("staff")}
-                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-200 hover:border-[#FF4D15] hover:bg-[#FF4D15]/5 text-xs font-semibold text-slate-700 transition"
+                onClick={() => launchDemo("staff")}
+                className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-white/8 hover:bg-white/14 border border-white/10 text-white text-xs font-semibold transition cursor-pointer"
               >
-                <UserCheck className="w-4 h-4 text-[#131722]" />
-                Billing Staff
+                <UserCheck className="w-3.5 h-3.5 text-[#FF7A50]" />
+                Staff Demo
               </button>
             </div>
           </div>
         </div>
-      </div>
+      </main>
+
+      {/* Bottom Telemetry Strip */}
+      <footer className="relative z-10 max-w-3xl w-full mx-auto flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-600 animate-stagger stagger-3">
+        <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs font-medium">
+          <Wrench className="w-3.5 h-3.5 text-[#FF4D15]" />
+          Job Cards &amp; Mechanic Parts
+        </span>
+        <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs font-medium">
+          <Printer className="w-3.5 h-3.5 text-[#FF4D15]" />
+          A4 &amp; 80mm Thermal Print
+        </span>
+        <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs font-medium">
+          <MessageCircle className="w-3.5 h-3.5 text-[#FF4D15]" />
+          WhatsApp Ready &amp; Bill Share
+        </span>
+      </footer>
     </div>
   );
 }

@@ -474,7 +474,7 @@ function BillingContent() {
                 <button
                   key={p.id}
                   onClick={() => addPartToCart(p)}
-                  className="text-left bg-white hover:border-[#FF4D15] border border-slate-200/80 rounded-2xl p-3 transition group"
+                  className="text-left bg-white hover:border-[#FF4D15] border border-slate-200/80 rounded-2xl p-3 transition group card-hover active:scale-[0.97] cursor-pointer"
                 >
                   <div className="text-[10px] font-semibold text-slate-400">
                     {p.category} · GST {p.gst_rate}%
@@ -630,7 +630,7 @@ function BillingContent() {
             type="button"
             disabled={saving}
             onClick={() => handleSave("paid", true)}
-            className="w-full py-3.5 rounded-2xl bg-[#FF4D15] hover:bg-[#E6410E] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#FF4D15]/30 transition disabled:opacity-60"
+            className="btn-shimmer w-full py-3.5 rounded-2xl bg-[#FF4D15] hover:bg-[#E6410E] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#FF4D15]/30 transition disabled:opacity-60 cursor-pointer"
           >
             <Printer className="w-4 h-4" />
             {saving ? "Saving..." : "Save and print"}

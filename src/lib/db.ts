@@ -68,8 +68,11 @@ async function initSchemaAndSeed(): Promise<void> {
       phone TEXT NOT NULL DEFAULT '+91 98400 12345',
       gstin TEXT NOT NULL DEFAULT '33AABCM1234F1Z5',
       invoice_footer TEXT NOT NULL DEFAULT 'Thank you for riding with Motokraft! Ride safe.',
+      logo_url TEXT NOT NULL DEFAULT '',
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+
+    ALTER TABLE shop_settings ADD COLUMN IF NOT EXISTS logo_url TEXT NOT NULL DEFAULT '';
 
     CREATE TABLE IF NOT EXISTS mechanics (
       id SERIAL PRIMARY KEY,

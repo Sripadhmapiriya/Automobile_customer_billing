@@ -23,14 +23,14 @@ export async function PATCH(req: NextRequest) {
   }
 
   await ensureDatabase();
-  const { shop_name, tagline, address, phone, gstin, invoice_footer } = await req.json();
+  const { shop_name, tagline, address, phone, gstin, invoice_footer, logo_url } = await req.json();
 
   const updated = await queryOne(
     `UPDATE shop_settings
-     SET shop_name = $1, tagline = $2, address = $3, phone = $4, gstin = $5, invoice_footer = $6, updated_at = NOW()
+     SET shop_name = $1, tagline = $2, address = $3, phone = $4, gstin = $5, invoice_footer = $6, logo_url = COALESCE($7, logo_url), updated_at = NOW()
      WHERE id = 1
      RETURNING *`,
-    [shop_name, tagline, address, phone, gstin, invoice_footer]
+    [shop_name, tagline, address, phone, gstin, invoice_footer, logo_url ?? null]
   );
 
   return NextResponse.json({ settings: updated });

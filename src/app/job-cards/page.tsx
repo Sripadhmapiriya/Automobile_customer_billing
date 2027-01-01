@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { WheelSpinnerSvg } from "@/components/BikeIcons";
 import { buildWhatsAppUrl, formatINR } from "@/lib/format";
 
 interface JobPart {
@@ -184,13 +185,18 @@ export default function JobCardsPage() {
     <AppShell>
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-[#141824]">
-            Service <span className="text-[#FF4D15]">Job Cards</span>
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Track bike complaints, mechanic parts requests, and status from gate-in to delivery.
-          </p>
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-[#131722] text-white flex items-center justify-center shadow-sm">
+            <WheelSpinnerSvg className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-[#141824]">
+              Service <span className="text-[#FF4D15]">Job Cards</span>
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Track bike complaints, mechanic parts requests, and status from gate-in to delivery.
+            </p>
+          </div>
         </div>
 
         <button
@@ -256,7 +262,7 @@ export default function JobCardsPage() {
           return (
             <div
               key={job.id}
-              className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between gap-4"
+              className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between gap-4 card-hover animate-pop"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">

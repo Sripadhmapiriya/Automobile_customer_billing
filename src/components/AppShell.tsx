@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { MotokraftLogo } from "./MotokraftLogo";
 import { MotokraftLoader } from "./MotokraftLoader";
+import { AutomobileBackdrop } from "./AutomobileBackdrop";
 import { TourGuide, TOUR_DONE_KEY, TOUR_STORAGE_KEY } from "./TourGuide";
 
 export interface AppUser {
@@ -49,28 +50,24 @@ const NAV_ITEMS: NavItem[] = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [user, setUser] = useState<AppUser | null>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const cached = sessionStorage.getItem("motokraft_user");
-        return cached ? (JSON.parse(cached) as AppUser) : null;
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  });
-  const [loading, setLoading] = useState(() => {
-    if (typeof window !== "undefined") {
-      return !sessionStorage.getItem("motokraft_user");
-    }
-    return true;
-  });
+  const [user, setUser] = useState<AppUser | null>(null);
+  const [loading, setLoading] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
+
+    try {
+      const cached = sessionStorage.getItem("motokraft_user");
+      if (cached) {
+        setUser(JSON.parse(cached) as AppUser);
+        setLoading(false);
+      }
+    } catch {
+      // ignore storage errors
+    }
+
     fetch("/api/auth/me")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -142,7 +139,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Nav Links */}
-      <nav className="flex-1 overflow-y-auto py-4 space-y-1">
+      <nav className="flex-1 overflow-y-auto py-4 space-y-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {visibleNav.map((item) => {
           const active =
             item.href === "/"
@@ -153,13 +150,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={item.href}
               href={item.href}
               onClick={() => setMobileOpen(false)}
-              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              className={`group flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
                 active
-                  ? "bg-[#FF4D15] text-white shadow-md shadow-[#FF4D15]/25"
-                  : "text-slate-300 hover:bg-white/8 hover:text-white"
+                  ? "bg-[#FF4D15] text-white shadow-md shadow-[#FF4D15]/25 translate-x-0.5"
+                  : "text-slate-300 hover:bg-white/8 hover:text-white hover:translate-x-1"
               }`}
             >
-              {item.icon}
+              <span className="transition-transform duration-200 group-hover:scale-110">
+                {item.icon}
+              </span>
               <span>{item.label}</span>
             </Link>
           );
@@ -173,7 +172,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           sessionStorage.setItem(TOUR_STORAGE_KEY, "0");
           setTourOpen(true);
         }}
-        className="mb-3 flex items-center justify-center gap-2 w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-[#FF8A65] border border-white/10 transition"
+        className="mb-3 flex items-center justify-center gap-2 w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-[#FF8A65] border border-white/10 transition cursor-pointer"
       >
         <Compass className="w-4 h-4" />
         Interactive Tour Guide
@@ -206,9 +205,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-[#F4F5F9] flex">
+    <div className="min-h-screen bg-[#F4F5F9] flex relative">
+      <AutomobileBackdrop />
       {/* Desktop Floating Sidebar */}
-      <aside className="hidden lg:block w-[248px] shrink-0 p-3 sticky top-0 h-screen no-print">
+      <aside className="hidden lg:block w-[248px] shrink-0 p-3 sticky top-0 h-screen no-print z-10">
         {sidebarContent}
       </aside>
 
@@ -226,7 +226,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 flex flex-col relative z-10">
         {/* Mobile Top Bar */}
         <header className="lg:hidden sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between no-print">
           <button

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { MotokraftLoader } from "@/components/MotokraftLoader";
+import { MotorcycleAnimatedSvg } from "@/components/BikeIcons";
 import { formatINR } from "@/lib/format";
 
 interface DashboardData {
@@ -109,14 +110,17 @@ export default function DashboardPage() {
     <AppShell>
       {/* Header Row */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-[#FF4D15]/12 text-[#FF4D15] flex items-center justify-center">
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-[#FF4D15]/12 text-[#FF4D15] flex items-center justify-center">
             <Home className="w-5 h-5" />
           </div>
           <div>
             <h1 className="text-2xl md:text-[28px] font-bold tracking-tight text-[#141824]">
               Today in <span className="text-[#FF4D15]">the shop</span>
             </h1>
+          </div>
+          <div className="hidden sm:block ml-2 text-[#141824]/80">
+            <MotorcycleAnimatedSvg className="w-16 h-9" />
           </div>
         </div>
 
@@ -154,7 +158,7 @@ export default function DashboardPage() {
       ) : (
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5 mb-5">
         {/* Hero Coral Card */}
-        <div className="col-span-2 md:col-span-1 bg-[#FF4D15] text-white rounded-2xl p-4 shadow-md shadow-[#FF4D15]/20 flex flex-col justify-between min-h-[120px] animate-stagger stagger-1 card-hover">
+        <div className="col-span-2 md:col-span-1 bg-[#FF4D15] text-white rounded-2xl p-4 shadow-md shadow-[#FF4D15]/20 flex flex-col justify-between min-h-[120px] animate-stagger stagger-1 card-hover btn-shimmer">
           <div className="flex items-center gap-2 text-xs font-medium text-white/90">
             <span className="w-6 h-6 rounded-lg bg-white/20 flex items-center justify-center font-bold">
               ₹
@@ -231,7 +235,7 @@ export default function DashboardPage() {
       {/* Main 2-Column Section */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-5">
         {/* Chart Card */}
-        <div className="lg:col-span-8 bg-white rounded-3xl p-5 md:p-6 border border-slate-200/70">
+        <div className="lg:col-span-8 bg-white rounded-3xl p-5 md:p-6 border border-slate-200/70 animate-stagger stagger-2 card-hover">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
             <div>
               <h2 className="text-base font-bold text-[#141824]">
@@ -301,7 +305,7 @@ export default function DashboardPage() {
         {/* Dark Obsidian "Waiting for you" Panel */}
         <div
           data-tour="dash-waiting"
-          className="lg:col-span-4 bg-[#141824] text-white rounded-3xl p-5 md:p-6 flex flex-col justify-between shadow-lg"
+          className="lg:col-span-4 bg-[#141824] text-white rounded-3xl p-5 md:p-6 flex flex-col justify-between shadow-lg animate-stagger stagger-3 card-hover"
         >
           <div>
             <h2 className="text-lg font-bold mb-4">Waiting for you</h2>
@@ -412,7 +416,7 @@ export default function DashboardPage() {
       {/* Bottom 3-Column Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {/* How they paid today */}
-        <div className="bg-white rounded-3xl p-5 border border-slate-200/70">
+        <div className="bg-white rounded-3xl p-5 border border-slate-200/70 animate-stagger stagger-4 card-hover">
           <h3 className="text-sm font-bold text-[#141824] mb-4">
             How they paid today
           </h3>
@@ -429,7 +433,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full ${p.color}`}
+                    className={`h-full rounded-full animate-fill-x ${p.color}`}
                     style={{ width: `${Math.round((p.value / totalPay) * 100)}%` }}
                   />
                 </div>
@@ -439,7 +443,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Today's Cash & Expenses */}
-        <div className="bg-white rounded-3xl p-5 border border-slate-200/70 flex flex-col justify-between">
+        <div className="bg-white rounded-3xl p-5 border border-slate-200/70 flex flex-col justify-between animate-stagger stagger-5 card-hover">
           <div>
             <h3 className="text-sm font-bold text-[#141824] mb-3">
               Cash drawer &amp; expenses
@@ -470,7 +474,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Top used parts */}
-        <div className="bg-white rounded-3xl p-5 border border-slate-200/70">
+        <div className="bg-white rounded-3xl p-5 border border-slate-200/70 animate-stagger stagger-6 card-hover">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-bold text-[#141824]">
               Top used in 7 days
