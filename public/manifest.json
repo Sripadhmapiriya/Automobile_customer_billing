@@ -1,0 +1,16 @@
+{
+  "name": "Motokraft — Bike Service & Billing",
+  "short_name": "Motokraft",
+  "description": "Job card, spare parts inventory, and GST billing for Motokraft Bike Service Centre",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#131722",
+  "theme_color": "#FF4D15",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

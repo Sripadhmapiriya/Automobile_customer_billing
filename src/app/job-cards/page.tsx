@@ -1,0 +1,732 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Plus,
+  Search,
+  Wrench,
+  MessageCircle,
+  Receipt,
+  PackagePlus,
+  X,
+} from "lucide-react";
+import { AppShell } from "@/components/AppShell";
+import { buildWhatsAppUrl, formatINR } from "@/lib/format";
+
+interface JobPart {
+  id: number;
+  part_id: number | null;
+  part_name: string;
+  qty: number;
+  unit_price: number;
+  gst_rate: number;
+  mechanic_id: number | null;
+  mechanic_name: string;
+}
+
+interface JobCard {
+  id: number;
+  job_no: string;
+  customer_name: string;
+  customer_phone: string;
+  vehicle_no: string;
+  vehicle_model: string;
+  km_reading: number;
+  body_damage: string;
+  complaint: string;
+  approx_quote: number;
+  status: "waiting" | "in_progress" | "ready" | "delivered";
+  assigned_mechanic_id: number | null;
+  mechanic_name: string | null;
+  created_at: string;
+  parts: JobPart[];
+}
+
+interface Mechanic {
+  id: number;
+  name: string;
+}
+
+interface SparePart {
+  id: number;
+  name: string;
+  sell_price: number;
+  gst_rate: number;
+  stock_qty: number;
+  is_service: boolean;
+}
+
+const STATUS_BADGES: Record<string, string> = {
+  waiting: "bg-amber-100 text-amber-800",
+  in_progress: "bg-blue-100 text-blue-800",
+  ready: "bg-emerald-100 text-emerald-800",
+  delivered: "bg-slate-200 text-slate-700",
+};
+
+export default function JobCardsPage() {
+  const router = useRouter();
+  const [jobs, setJobs] = useState<JobCard[]>([]);
+  const [mechanics, setMechanics] = useState<Mechanic[]>([]);
+  const [partsCatalog, setPartsCatalog] = useState<SparePart[]>([]);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [newOpen, setNewOpen] = useState(false);
+  const [issueJob, setIssueJob] = useState<JobCard | null>(null);
+
+  // New Job Form
+  const [form, setForm] = useState({
+    customer_name: "",
+    customer_phone: "",
+    vehicle_no: "",
+    vehicle_model: "",
+    km_reading: "",
+    body_damage: "",
+    complaint: "",
+    approx_quote: "",
+    assigned_mechanic_id: "",
+  });
+
+  // Issue Part Form
+  const [partForm, setPartForm] = useState({
+    part_id: "",
+    qty: "1",
+    mechanic_id: "",
+    notes: "",
+  });
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const loadData = () => {
+    const params = new URLSearchParams({ status: statusFilter, q: search });
+    fetch(`/api/job-cards?${params.toString()}`)
+      .then((r) => r.json())
+      .then((d) => setJobs(d.jobs || []));
+  };
+
+  useEffect(() => {
+    loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusFilter, search]);
+
+  useEffect(() => {
+    fetch("/api/mechanics")
+      .then((r) => r.json())
+      .then((d) => setMechanics(d.mechanics || []));
+    fetch("/api/parts")
+      .then((r) => r.json())
+      .then((d) => setPartsCatalog(d.parts || []));
+  }, []);
+
+  const handleCreateJob = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg("");
+    const res = await fetch("/api/job-cards", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(form),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setErrorMsg(data.error || "Could not create job card");
+      return;
+    }
+    setNewOpen(false);
+    setForm({
+      customer_name: "",
+      customer_phone: "",
+      vehicle_no: "",
+      vehicle_model: "",
+      km_reading: "",
+      body_damage: "",
+      complaint: "",
+      approx_quote: "",
+      assigned_mechanic_id: "",
+    });
+    loadData();
+  };
+
+  const handleStatusChange = async (jobId: number, status: string) => {
+    await fetch(`/api/job-cards/${jobId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+    loadData();
+  };
+
+  const handleIssuePart = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!issueJob) return;
+    setErrorMsg("");
+    const res = await fetch(`/api/job-cards/${issueJob.id}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        part_id: Number(partForm.part_id),
+        qty: Number(partForm.qty),
+        mechanic_id: partForm.mechanic_id
+          ? Number(partForm.mechanic_id)
+          : issueJob.assigned_mechanic_id,
+        notes: partForm.notes,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setErrorMsg(data.error || "Failed to issue part");
+      return;
+    }
+    setIssueJob(null);
+    setPartForm({ part_id: "", qty: "1", mechanic_id: "", notes: "" });
+    loadData();
+  };
+
+  return (
+    <AppShell>
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-[#141824]">
+            Service <span className="text-[#FF4D15]">Job Cards</span>
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Track bike complaints, mechanic parts requests, and status from gate-in to delivery.
+          </p>
+        </div>
+
+        <button
+          data-tour="jc-new-btn"
+          onClick={() => {
+            setErrorMsg("");
+            setNewOpen(true);
+          }}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-[#FF4D15] hover:bg-[#E6410E] text-white shadow-sm"
+        >
+          <Plus className="w-4 h-4" />
+          New Job Card
+        </button>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
+        <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200/80">
+          {[
+            { id: "all", label: "All" },
+            { id: "waiting", label: "Waiting" },
+            { id: "in_progress", label: "In Progress" },
+            { id: "ready", label: "Ready" },
+            { id: "delivered", label: "Delivered" },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setStatusFilter(tab.id)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${
+                statusFilter === tab.id
+                  ? "bg-[#131722] text-white"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full md:w-72">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search vehicle no, phone, job no..."
+            className="w-full pl-9 pr-4 py-2 rounded-2xl bg-white border border-slate-200 text-xs focus:outline-none focus:border-[#FF4D15]"
+          />
+        </div>
+      </div>
+
+      {/* Job Cards Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {jobs.map((job) => {
+          const partsTotal = (job.parts || []).reduce(
+            (sum, p) => sum + Number(p.unit_price) * Number(p.qty),
+            0
+          );
+          const readyMsg = `Hi ${job.customer_name}, your bike (${job.vehicle_no} - ${job.vehicle_model}) is READY for pickup at Motokraft! Estimated total: ${formatINR(
+            partsTotal || job.approx_quote
+          )}.`;
+
+          return (
+            <div
+              key={job.id}
+              className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between gap-4"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-[#FF4D15]">
+                        {job.job_no}
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize ${
+                          STATUS_BADGES[job.status] || "bg-slate-100"
+                        }`}
+                      >
+                        {job.status.replace("_", " ")}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-bold text-[#141824] mt-1.5 flex flex-wrap items-center gap-2">
+                      <span className="inline-block px-2.5 py-0.5 rounded-lg bg-amber-300/90 text-[#141824] font-mono text-xs font-extrabold tracking-wider border border-amber-400">
+                        {job.vehicle_no}
+                      </span>
+                      <span className="font-semibold text-slate-600 text-sm">
+                        {job.vehicle_model || "Bike"}
+                      </span>
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      {job.customer_name} · {job.customer_phone} ·{" "}
+                      {job.km_reading?.toLocaleString("en-IN")} km
+                    </p>
+                  </div>
+
+                  <select
+                    value={job.status}
+                    onChange={(e) => handleStatusChange(job.id, e.target.value)}
+                    className="text-xs font-semibold bg-[#F4F5F9] border border-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none"
+                  >
+                    <option value="waiting">Waiting</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="ready">Ready</option>
+                    <option value="delivered">Delivered</option>
+                  </select>
+                </div>
+
+                {/* Complaint & Mechanic */}
+                <div className="mt-3 bg-[#F8F9FC] rounded-2xl p-3 text-xs space-y-1">
+                  <div>
+                    <span className="font-semibold text-slate-700">Complaint: </span>
+                    <span className="text-slate-600">{job.complaint}</span>
+                  </div>
+                  {job.body_damage && (
+                    <div>
+                      <span className="font-semibold text-slate-700">Damage Note: </span>
+                      <span className="text-slate-500">{job.body_damage}</span>
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-4 pt-1 text-slate-500">
+                    <span>
+                      Mechanic:{" "}
+                      <strong className="text-[#141824]">
+                        {job.mechanic_name || "Unassigned"}
+                      </strong>
+                    </span>
+                    <span>
+                      Approx Quote:{" "}
+                      <strong className="text-[#141824]">
+                        {formatINR(job.approx_quote)}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Issued Parts */}
+                <div className="mt-3">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                    Issued Spare Parts &amp; Labour ({job.parts?.length || 0})
+                  </div>
+                  {job.parts && job.parts.length > 0 ? (
+                    <div className="space-y-1 max-h-28 overflow-y-auto pr-1">
+                      {job.parts.map((p) => (
+                        <div
+                          key={p.id}
+                          className="flex items-center justify-between text-xs bg-slate-50 px-2.5 py-1.5 rounded-xl"
+                        >
+                          <span className="text-slate-700 truncate pr-2">
+                            {p.qty}x {p.part_name}{" "}
+                            <span className="text-[11px] text-slate-400">
+                              (by {p.mechanic_name || "Shop"})
+                            </span>
+                          </span>
+                          <span className="font-semibold text-[#141824] shrink-0">
+                            {formatINR(Number(p.unit_price) * Number(p.qty))}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-400">
+                      No parts issued yet.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <button
+                  data-tour="jc-issue-btn"
+                  onClick={() => {
+                    setErrorMsg("");
+                    setIssueJob(job);
+                    setPartForm({
+                      part_id: partsCatalog[0]?.id ? String(partsCatalog[0].id) : "",
+                      qty: "1",
+                      mechanic_id: job.assigned_mechanic_id
+                        ? String(job.assigned_mechanic_id)
+                        : mechanics[0]?.id
+                        ? String(mechanics[0].id)
+                        : "",
+                      notes: "",
+                    });
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#131722] text-white hover:bg-slate-800 transition"
+                >
+                  <PackagePlus className="w-3.5 h-3.5 text-[#FF7A50]" />
+                  Issue Part (Mechanic)
+                </button>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {job.approx_quote > 0 && job.status === "waiting" && (
+                    <a
+                      href={buildWhatsAppUrl(
+                        job.customer_phone,
+                        `Hi ${job.customer_name}, approximate service estimate for your ${job.vehicle_model || "bike"} (${job.vehicle_no}) at Motokraft is ${formatINR(job.approx_quote)}. Please confirm to start work.`
+                      )}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 transition"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      Send Quote
+                    </a>
+                  )}
+                  <a
+                    href={buildWhatsAppUrl(job.customer_phone, readyMsg)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    Bike Ready
+                  </a>
+
+                  {job.status !== "delivered" && (
+                    <button
+                      onClick={() => router.push(`/billing?jobCardId=${job.id}`)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#FF4D15] text-white hover:bg-[#E6410E] transition"
+                    >
+                      <Receipt className="w-3.5 h-3.5" />
+                      Generate Bill
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+
+        {jobs.length === 0 && (
+          <div className="col-span-full bg-white rounded-3xl p-10 text-center border border-slate-200">
+            <Wrench className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+            <p className="text-sm font-semibold text-slate-600">
+              No job cards found
+            </p>
+            <p className="text-xs text-slate-400 mt-1">
+              Click &quot;New Job Card&quot; to check in a bike.
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* New Job Card Modal */}
+      {newOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl my-8">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-[#141824]">New Job Card</h3>
+              <button
+                onClick={() => setNewOpen(false)}
+                className="p-1.5 rounded-xl hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateJob} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold text-slate-600 block mb-1">
+                    Customer Name *
+                  </label>
+                  <input
+                    required
+                    value={form.customer_name}
+                    onChange={(e) =>
+                      setForm({ ...form, customer_name: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-slate-600 block mb-1">
+                    Mobile Number *
+                  </label>
+                  <input
+                    required
+                    value={form.customer_phone}
+                    onChange={(e) =>
+                      setForm({ ...form, customer_phone: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold text-slate-600 block mb-1">
+                    Vehicle No *
+                  </label>
+                  <input
+                    required
+                    placeholder="TN09CD4521"
+                    value={form.vehicle_no}
+                    onChange={(e) =>
+                      setForm({ ...form, vehicle_no: e.target.value.toUpperCase() })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 uppercase"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-slate-600 block mb-1">
+                    Bike Model
+                  </label>
+                  <input
+                    placeholder="e.g. Honda Activa 6G"
+                    value={form.vehicle_model}
+                    onChange={(e) =>
+                      setForm({ ...form, vehicle_model: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="font-semibold text-slate-600 block mb-1">
+                    KM Reading
+                  </label>
+                  <input
+                    type="number"
+                    value={form.km_reading}
+                    onChange={(e) =>
+                      setForm({ ...form, km_reading: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-slate-600 block mb-1">
+                    Approx Quote (₹)
+                  </label>
+                  <input
+                    type="number"
+                    value={form.approx_quote}
+                    onChange={(e) =>
+                      setForm({ ...form, approx_quote: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-slate-600 block mb-1">
+                    Mechanic
+                  </label>
+                  <select
+                    value={form.assigned_mechanic_id}
+                    onChange={(e) =>
+                      setForm({ ...form, assigned_mechanic_id: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                  >
+                    <option value="">Select</option>
+                    {mechanics.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="font-semibold text-slate-600 block mb-1">
+                  Complaint / Service Request *
+                </label>
+                <textarea
+                  required
+                  rows={2}
+                  value={form.complaint}
+                  onChange={(e) => setForm({ ...form, complaint: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                />
+              </div>
+
+              <div>
+                <label className="font-semibold text-slate-600 block mb-1">
+                  Existing Body Damage Notes
+                </label>
+                <input
+                  placeholder="e.g. Scratch on right mirror"
+                  value={form.body_damage}
+                  onChange={(e) =>
+                    setForm({ ...form, body_damage: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                />
+              </div>
+
+              {errorMsg && (
+                <p className="text-red-600 font-medium">{errorMsg}</p>
+              )}
+
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setNewOpen(false)}
+                  className="px-4 py-2 rounded-xl font-semibold text-slate-600 hover:bg-slate-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white hover:bg-[#E6410E]"
+                >
+                  Create Job Card
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Issue Part Modal (Mechanic tracking) */}
+      {issueJob && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <h3 className="text-base font-bold text-[#141824]">
+                  Issue Part / Labour
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {issueJob.job_no} · {issueJob.vehicle_no}
+                </p>
+              </div>
+              <button
+                onClick={() => setIssueJob(null)}
+                className="p-1.5 rounded-xl hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleIssuePart} className="space-y-3 text-xs">
+              <div>
+                <label className="font-semibold text-slate-600 block mb-1">
+                  Mechanic Requesting Part *
+                </label>
+                <select
+                  required
+                  value={partForm.mechanic_id}
+                  onChange={(e) =>
+                    setPartForm({ ...partForm, mechanic_id: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                >
+                  <option value="">Select Mechanic</option>
+                  {mechanics.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="font-semibold text-slate-600 block mb-1">
+                  Spare Part / Labour *
+                </label>
+                <select
+                  required
+                  value={partForm.part_id}
+                  onChange={(e) =>
+                    setPartForm({ ...partForm, part_id: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                >
+                  {partsCatalog.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} — {formatINR(p.sell_price)} (GST {p.gst_rate}%)
+                      {!p.is_service ? ` · Stock: ${p.stock_qty}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold text-slate-600 block mb-1">
+                    Quantity
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={partForm.qty}
+                    onChange={(e) =>
+                      setPartForm({ ...partForm, qty: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-slate-600 block mb-1">
+                    Notes
+                  </label>
+                  <input
+                    placeholder="Optional"
+                    value={partForm.notes}
+                    onChange={(e) =>
+                      setPartForm({ ...partForm, notes: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                  />
+                </div>
+              </div>
+
+              {errorMsg && (
+                <p className="text-red-600 font-medium">{errorMsg}</p>
+              )}
+
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIssueJob(null)}
+                  className="px-4 py-2 rounded-xl font-semibold text-slate-600 hover:bg-slate-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white hover:bg-[#E6410E]"
+                >
+                  Add &amp; Deduct Stock
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </AppShell>
+  );
+}

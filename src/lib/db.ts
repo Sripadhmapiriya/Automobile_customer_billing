@@ -1,0 +1,213 @@
+import { Pool, QueryResultRow } from "pg";
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __pgPool: Pool | undefined;
+  // eslint-disable-next-line no-var
+  var __dbInitialized: Promise<void> | undefined;
+}
+
+function getPool(): Pool {
+  if (!global.__pgPool) {
+    const connectionString = process.env.DATABASE_URL;
+    if (!connectionString) {
+      throw new Error("DATABASE_URL is not configured");
+    }
+    global.__pgPool = new Pool({
+      connectionString,
+      ssl: { rejectUnauthorized: false },
+      max: 10,
+      idleTimeoutMillis: 30000,
+    });
+  }
+  return global.__pgPool;
+}
+
+export async function query<T extends QueryResultRow = QueryResultRow>(
+  text: string,
+  params?: unknown[]
+): Promise<T[]> {
+  const pool = getPool();
+  const res = await pool.query<T>(text, params);
+  return res.rows;
+}
+
+export async function queryOne<T extends QueryResultRow = QueryResultRow>(
+  text: string,
+  params?: unknown[]
+): Promise<T | null> {
+  const rows = await query<T>(text, params);
+  return rows[0] ?? null;
+}
+
+export async function ensureDatabase(): Promise<void> {
+  if (!global.__dbInitialized) {
+    global.__dbInitialized = initSchemaAndSeed();
+  }
+  return global.__dbInitialized;
+}
+
+async function initSchemaAndSeed(): Promise<void> {
+  const pool = getPool();
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS users (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      email TEXT UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      role TEXT NOT NULL CHECK (role IN ('owner', 'staff')),
+      active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS shop_settings (
+      id INTEGER PRIMARY KEY DEFAULT 1,
+      shop_name TEXT NOT NULL DEFAULT 'Motokraft',
+      tagline TEXT NOT NULL DEFAULT 'Bike Service Centre & Spare Parts',
+      address TEXT NOT NULL DEFAULT 'No. 42, Anna Salai, Velachery, Chennai - 600042',
+      phone TEXT NOT NULL DEFAULT '+91 98400 12345',
+      gstin TEXT NOT NULL DEFAULT '33AABCM1234F1Z5',
+      invoice_footer TEXT NOT NULL DEFAULT 'Thank you for riding with Motokraft! Ride safe.',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS mechanics (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      phone TEXT DEFAULT '',
+      specialty TEXT DEFAULT 'General Service',
+      active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS customers (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      vehicle_no TEXT UNIQUE NOT NULL,
+      vehicle_model TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS spare_parts (
+      id SERIAL PRIMARY KEY,
+      sku TEXT UNIQUE NOT NULL,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'General',
+      buy_price NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      sell_price NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      gst_rate NUMERIC(5, 2) NOT NULL DEFAULT 18,
+      stock_qty INTEGER NOT NULL DEFAULT 0,
+      low_stock_threshold INTEGER NOT NULL DEFAULT 5,
+      is_service BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS stock_purchases (
+      id SERIAL PRIMARY KEY,
+      part_id INTEGER NOT NULL REFERENCES spare_parts(id) ON DELETE CASCADE,
+      supplier_name TEXT DEFAULT '',
+      qty INTEGER NOT NULL,
+      unit_cost NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      notes TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS job_cards (
+      id SERIAL PRIMARY KEY,
+      job_no TEXT UNIQUE NOT NULL,
+      customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
+      customer_name TEXT NOT NULL,
+      customer_phone TEXT NOT NULL,
+      vehicle_no TEXT NOT NULL,
+      vehicle_model TEXT DEFAULT '',
+      km_reading INTEGER DEFAULT 0,
+      body_damage TEXT DEFAULT '',
+      complaint TEXT NOT NULL,
+      approx_quote NUMERIC(10, 2) DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'in_progress', 'ready', 'delivered')),
+      assigned_mechanic_id INTEGER REFERENCES mechanics(id) ON DELETE SET NULL,
+      next_service_date DATE,
+      next_service_km INTEGER DEFAULT 0,
+      created_by TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS job_card_parts (
+      id SERIAL PRIMARY KEY,
+      job_card_id INTEGER NOT NULL REFERENCES job_cards(id) ON DELETE CASCADE,
+      part_id INTEGER REFERENCES spare_parts(id) ON DELETE SET NULL,
+      part_name TEXT NOT NULL,
+      qty INTEGER NOT NULL DEFAULT 1,
+      unit_price NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      gst_rate NUMERIC(5, 2) NOT NULL DEFAULT 18,
+      mechanic_id INTEGER REFERENCES mechanics(id) ON DELETE SET NULL,
+      mechanic_name TEXT DEFAULT '',
+      notes TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS bills (
+      id SERIAL PRIMARY KEY,
+      bill_no TEXT UNIQUE NOT NULL,
+      job_card_id INTEGER REFERENCES job_cards(id) ON DELETE SET NULL,
+      customer_name TEXT NOT NULL DEFAULT 'Walk-in Customer',
+      customer_phone TEXT DEFAULT '',
+      vehicle_no TEXT DEFAULT '',
+      vehicle_model TEXT DEFAULT '',
+      is_gst BOOLEAN NOT NULL DEFAULT TRUE,
+      subtotal NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      gst_total NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      discount_amount NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      grand_total NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      payment_mode TEXT NOT NULL DEFAULT 'cash' CHECK (payment_mode IN ('cash', 'upi', 'card')),
+      status TEXT NOT NULL DEFAULT 'paid' CHECK (status IN ('paid', 'held')),
+      whatsapp_sent BOOLEAN NOT NULL DEFAULT FALSE,
+      created_by TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS bill_items (
+      id SERIAL PRIMARY KEY,
+      bill_id INTEGER NOT NULL REFERENCES bills(id) ON DELETE CASCADE,
+      part_id INTEGER REFERENCES spare_parts(id) ON DELETE SET NULL,
+      item_name TEXT NOT NULL,
+      qty INTEGER NOT NULL DEFAULT 1,
+      unit_price NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      gst_rate NUMERIC(5, 2) NOT NULL DEFAULT 18,
+      gst_amount NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      line_total NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      mechanic_id INTEGER REFERENCES mechanics(id) ON DELETE SET NULL,
+      mechanic_name TEXT DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS expenses (
+      id SERIAL PRIMARY KEY,
+      title TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'Petty Cash',
+      amount NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      notes TEXT DEFAULT '',
+      expense_date DATE NOT NULL DEFAULT CURRENT_DATE,
+      created_by TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS day_closings (
+      id SERIAL PRIMARY KEY,
+      closing_date DATE UNIQUE NOT NULL,
+      cash_total NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      upi_total NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      card_total NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      expenses_total NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      net_cash NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      bills_count INTEGER NOT NULL DEFAULT 0,
+      notes TEXT DEFAULT '',
+      closed_by TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  const { seedIfEmpty } = await import("./seed");
+  await seedIfEmpty(pool);
+}
