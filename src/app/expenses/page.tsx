@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Plus, Wallet, Lock, X } from "lucide-react";
+import { Plus, Wallet, Lock, Edit2, Trash2, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { Toast, ToastState } from "@/components/Toast";
 import { formatINR } from "@/lib/format";
 
 interface Expense {
@@ -31,17 +32,19 @@ export default function ExpensesPage() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [closings, setClosings] = useState<DayClosing[]>([]);
   const [openAdd, setOpenAdd] = useState(false);
-  const [form, setForm] = useState({
-    title: "",
-    category: "Petty Cash",
-    amount: "",
-    notes: "",
-  });
+  const [editExp, setEditExp] = useState<Expense | null>(null);
+  const [form, setForm] = useState({ title: "", category: "Petty Cash", amount: "", notes: "" });
+  const [loadingExp, setLoadingExp] = useState(true);
+  const [toast, setToast] = useState<ToastState | null>(null);
 
   const load = () => {
+    setLoadingExp(true);
     fetch("/api/expenses")
       .then((r) => r.json())
-      .then((d) => setExpenses(d.expenses || []));
+      .then((d) => {
+        setExpenses(d.expenses || []);
+        setLoadingExp(false);
+      });
     fetch("/api/day-close")
       .then((r) => r.json())
       .then((d) => setClosings(d.closings || []));
@@ -60,9 +63,31 @@ export default function ExpensesPage() {
     });
     if (res.ok) {
       setOpenAdd(false);
+      setToast({ type: "success", message: `Expense "${form.title}" saved` });
+      setTimeout(() => setToast(null), 3500);
       setForm({ title: "", category: "Petty Cash", amount: "", notes: "" });
       load();
     }
+  };
+
+  const handleEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editExp) return;
+    const res = await fetch("/api/expenses", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(editExp),
+    });
+    if (res.ok) {
+      setEditExp(null);
+      load();
+    }
+  };
+
+  const handleDelete = async (ex: Expense) => {
+    if (!confirm(`Delete expense "${ex.title}" (${formatINR(ex.amount)})?`)) return;
+    const res = await fetch(`/api/expenses?id=${ex.id}`, { method: "DELETE" });
+    if (res.ok) load();
   };
 
   return (
@@ -109,12 +134,30 @@ export default function ExpensesPage() {
                     {ex.created_by}
                   </div>
                 </div>
-                <div className="font-bold text-rose-600">
-                  - {formatINR(ex.amount)}
+                <div className="flex items-center gap-2">
+                  <div className="font-bold text-rose-600">
+                    - {formatINR(ex.amount)}
+                  </div>
+                  <button
+                    onClick={() => setEditExp(ex)}
+                    className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"
+                    title="Edit Expense"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(ex)}
+                    className="p-1.5 rounded-lg hover:bg-rose-50 text-rose-600"
+                    title="Delete Expense"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
             ))}
-            {expenses.length === 0 && (
+            {loadingExp ? (
+              <p className="text-slate-400 py-6 text-center">Loading expenses...</p>
+            ) : expenses.length === 0 && (
               <p className="text-slate-400 py-6 text-center">
                 No expenses logged yet.
               </p>
@@ -242,6 +285,57 @@ export default function ExpensesPage() {
           </div>
         </div>
       )}
+
+      {/* Edit Expense Modal */}
+      {editExp && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-[#141824]">Edit Expense</h3>
+              <button
+                onClick={() => setEditExp(null)}
+                className="p-1.5 rounded-xl hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleEdit} className="space-y-3 text-xs">
+              <input
+                required
+                value={editExp.title}
+                onChange={(e) => setEditExp({ ...editExp, title: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200"
+              />
+              <input
+                type="number"
+                min="1"
+                required
+                value={editExp.amount}
+                onChange={(e) =>
+                  setEditExp({ ...editExp, amount: Number(e.target.value) })
+                }
+                className="w-full px-3 py-2 rounded-xl border border-slate-200"
+              />
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditExp(null)}
+                  className="px-4 py-2 rounded-xl font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </AppShell>
   );
 }

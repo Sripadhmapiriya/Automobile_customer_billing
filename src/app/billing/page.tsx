@@ -13,9 +13,13 @@ import {
   MessageCircle,
   Clock,
   X,
+  History,
+  Ban,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { Toast, ToastState } from "@/components/Toast";
 import { buildWhatsAppUrl, formatINR } from "@/lib/format";
+import { isValidPhone, isValidVehicleNo } from "@/lib/validation";
 
 interface Part {
   id: number;
@@ -46,8 +50,24 @@ interface HeldBill {
   customer_phone: string;
   vehicle_no: string;
   vehicle_model: string;
+  is_gst: boolean;
+  discount_amount: number;
+  payment_mode: "cash" | "upi" | "card";
   grand_total: number;
   items: CartItem[];
+}
+
+interface RecentBill {
+  id: number;
+  bill_no: string;
+  customer_name: string;
+  vehicle_no: string;
+  grand_total: number;
+  paid_amount: number;
+  balance_amount: number;
+  status: string;
+  payment_mode: string;
+  created_at: string;
 }
 
 interface JobCardOption {
@@ -88,9 +108,11 @@ function BillingContent() {
 
   const [parts, setParts] = useState<Part[]>([]);
   const [heldBills, setHeldBills] = useState<HeldBill[]>([]);
+  const [recentBills, setRecentBills] = useState<RecentBill[]>([]);
   const [openJobs, setOpenJobs] = useState<JobCardOption[]>([]);
   const [partQuery, setPartQuery] = useState("");
   const [activeCat, setActiveCat] = useState("All");
+  const [userRole, setUserRole] = useState<"owner" | "staff">("staff");
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [jobCardId, setJobCardId] = useState<number | null>(null);
@@ -103,21 +125,42 @@ function BillingContent() {
 
   const [isGst, setIsGst] = useState(true);
   const [discount, setDiscount] = useState("0");
+  const [amountReceived, setAmountReceived] = useState<string>("");
+  const [customPaidEdited, setCustomPaidEdited] = useState(false);
   const [paymentMode, setPaymentMode] = useState<"cash" | "upi" | "card">("cash");
   const [sendWhatsApp, setSendWhatsApp] = useState(false);
 
   const [showHeldModal, setShowHeldModal] = useState(false);
   const [showJobModal, setShowJobModal] = useState(false);
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [voidTarget, setVoidTarget] = useState<RecentBill | null>(null);
+  const [voidReason, setVoidReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [loadingParts, setLoadingParts] = useState(true);
+  const [partPage, setPartPage] = useState(1);
+  const jcParam = searchParams.get("jobCardId");
+  const [prefilling, setPrefilling] = useState(Boolean(jcParam));
 
   const loadInitial = () => {
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.user?.role) setUserRole(d.user.role);
+      });
     fetch("/api/parts")
       .then((r) => r.json())
-      .then((d) => setParts(d.parts || []));
+      .then((d) => {
+        setParts(d.parts || []);
+        setLoadingParts(false);
+      });
     fetch("/api/bills?status=held")
       .then((r) => r.json())
       .then((d) => setHeldBills(d.bills || []));
+    fetch("/api/bills?status=all")
+      .then((r) => r.json())
+      .then((d) => setRecentBills(d.bills || []));
     fetch("/api/job-cards?status=all")
       .then((r) => r.json())
       .then((d) =>
@@ -131,18 +174,30 @@ function BillingContent() {
     loadInitial();
   }, []);
 
-  // Load Job Card if ?jobCardId= is present
   useEffect(() => {
     const jcId = searchParams.get("jobCardId");
-    if (!jcId || openJobs.length === 0) return;
+    if (!jcId) {
+      setPrefilling(false);
+      return;
+    }
+    if (openJobs.length === 0) return;
     const found = openJobs.find((j) => String(j.id) === jcId);
     if (found) {
       importJobCard(found);
     }
+    setPrefilling(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, openJobs]);
 
-  // Keyboard shortcuts F2, F3, F8, F9
+  const subtotal = cart.reduce((s, i) => s + i.qty * i.unit_price, 0);
+  const gstTotal = isGst
+    ? cart.reduce((s, i) => s + (i.qty * i.unit_price * i.gst_rate) / 100, 0)
+    : 0;
+  const discNum = Number(discount || 0);
+  const grandTotal = Math.max(0, Number((subtotal + gstTotal - Math.max(0, discNum)).toFixed(2)));
+  const paidNum = customPaidEdited ? Number(amountReceived || 0) : grandTotal;
+  const balanceDue = Math.max(0, Number((grandTotal - paidNum).toFixed(2)));
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "F2") {
@@ -162,7 +217,18 @@ function BillingContent() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cart, customerName, customerPhone, vehicleNo, isGst, discount, paymentMode, sendWhatsApp]);
+  }, [
+    cart,
+    customerName,
+    customerPhone,
+    vehicleNo,
+    isGst,
+    discount,
+    amountReceived,
+    customPaidEdited,
+    paymentMode,
+    sendWhatsApp,
+  ]);
 
   const importJobCard = (jc: JobCardOption) => {
     setJobCardId(jc.id);
@@ -170,6 +236,7 @@ function BillingContent() {
     setCustomerPhone(jc.customer_phone);
     setVehicleNo(jc.vehicle_no);
     setVehicleModel(jc.vehicle_model || "");
+    setCustomPaidEdited(false);
     setCart(
       (jc.parts || []).map((p) => ({
         part_id: p.part_id,
@@ -186,6 +253,7 @@ function BillingContent() {
   };
 
   const addPartToCart = (part: Part) => {
+    setErrorMsg("");
     setCart((prev) => {
       const idx = prev.findIndex(
         (i) => i.part_id === part.id && !i.from_job_card
@@ -227,19 +295,63 @@ function BillingContent() {
       p.sku.toLowerCase().includes(q);
     return matchCat && matchQ;
   });
+  const totalPartPages = Math.max(1, Math.ceil(filteredParts.length / 12));
+  const pagedParts = filteredParts.slice((partPage - 1) * 12, partPage * 12);
 
-  const subtotal = cart.reduce((s, i) => s + i.qty * i.unit_price, 0);
-  const gstTotal = isGst
-    ? cart.reduce((s, i) => s + (i.qty * i.unit_price * i.gst_rate) / 100, 0)
-    : 0;
-  const discNum = Math.max(0, Number(discount || 0));
-  const grandTotal = Math.max(0, subtotal + gstTotal - discNum);
+  const restoreHeldBill = async (hb: HeldBill) => {
+    setErrorMsg("");
+    setHeldBillId(null);
+    setCustomerName(hb.customer_name || "Walk-in Customer");
+    setCustomerPhone(hb.customer_phone || "");
+    setVehicleNo(hb.vehicle_no || "");
+    setVehicleModel(hb.vehicle_model || "");
+    setIsGst(hb.is_gst !== undefined ? Boolean(hb.is_gst) : true);
+    setDiscount(String(Number(hb.discount_amount || 0)));
+    setPaymentMode(hb.payment_mode || "cash");
+    setCustomPaidEdited(false);
+    setCart(hb.items || []);
+    setShowHeldModal(false);
+
+    // Immediately remove held record so Held(N) drops and cannot be duplicate-restored
+    await fetch(`/api/bills?heldId=${hb.id}`, { method: "DELETE" });
+    setHeldBills((prev) => prev.filter((item) => item.id !== hb.id));
+  };
 
   const handleSave = async (status: "paid" | "held", openPrint: boolean) => {
     if (cart.length === 0) {
       setErrorMsg("Add at least one spare part or labour item.");
       return;
     }
+
+    if (status === "held") {
+      if (!confirm("Hold this bill for later?")) return;
+    }
+
+    if (status !== "held") {
+      if (customerPhone.trim() && !isValidPhone(customerPhone)) {
+        setErrorMsg("Mobile number must be exactly 10 digits.");
+        return;
+      }
+      if (vehicleNo.trim() && !isValidVehicleNo(vehicleNo)) {
+        setErrorMsg("Enter a valid vehicle number (e.g. TN09CD4521).");
+        return;
+      }
+      if (discNum < 0 || discNum > subtotal + gstTotal) {
+        setErrorMsg("Discount must be between ₹0 and the bill total.");
+        return;
+      }
+      if (paidNum < 0 || paidNum > grandTotal) {
+        setErrorMsg("Amount received must be between ₹0 and Grand Total.");
+        return;
+      }
+      if (balanceDue > 0 && !isValidPhone(customerPhone)) {
+        setErrorMsg(
+          "Valid 10-digit customer mobile number is required for Due / Part-Payment bills."
+        );
+        return;
+      }
+    }
+
     setErrorMsg("");
     setSaving(true);
     try {
@@ -255,6 +367,7 @@ function BillingContent() {
           vehicle_model: vehicleModel,
           is_gst: isGst,
           discount_amount: discNum,
+          paid_amount: status === "held" ? 0 : paidNum,
           payment_mode: paymentMode,
           status,
           whatsapp_sent: sendWhatsApp,
@@ -268,19 +381,29 @@ function BillingContent() {
         return;
       }
 
-      if (status === "paid" && sendWhatsApp && customerPhone) {
+      if (status !== "held" && sendWhatsApp && customerPhone) {
         const msg = `Thank you for visiting Motokraft! Bill ${data.bill.bill_no} for ${
           vehicleNo || "your bike"
-        }: Total ${formatINR(grandTotal)} (${paymentMode.toUpperCase()}). Ride safe!`;
+        }: Total ${formatINR(grandTotal)}, Paid ${formatINR(paidNum)}${
+          balanceDue > 0 ? `, Balance Due ${formatINR(balanceDue)}` : ""
+        }. Ride safe!`;
         window.open(buildWhatsAppUrl(customerPhone, msg), "_blank");
       }
 
-      if (status === "paid" && openPrint) {
+      if (status !== "held" && openPrint) {
         router.push(`/bills/${data.bill.id}/print`);
         return;
       }
 
-      // Reset counter for next bill
+      setToast({
+        type: "success",
+        message:
+          status === "held"
+            ? `Bill held (${cart.length} items)`
+            : `Saved Bill ${data.bill.bill_no} (${formatINR(grandTotal)})`,
+      });
+      setTimeout(() => setToast(null), 4000);
+
       setCart([]);
       setJobCardId(null);
       setHeldBillId(null);
@@ -289,6 +412,8 @@ function BillingContent() {
       setVehicleNo("");
       setVehicleModel("");
       setDiscount("0");
+      setAmountReceived("");
+      setCustomPaidEdited(false);
       loadInitial();
     } catch {
       setSaving(false);
@@ -296,28 +421,46 @@ function BillingContent() {
     }
   };
 
+  const handleVoidBill = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!voidTarget) return;
+    const res = await fetch(`/api/bills/${voidTarget.id}/void`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason: voidReason }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setErrorMsg(data.error || "Could not void bill");
+      return;
+    }
+    setVoidTarget(null);
+    setVoidReason("");
+    loadInitial();
+  };
+
   return (
     <AppShell>
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <div className="px-4 py-1.5 rounded-full bg-[#131722] text-white text-xs font-bold">
             {jobCardId ? `Job Card Bill` : `New Counter Bill`} · {cart.length} items
           </div>
           <button
             data-tour="bill-import"
             onClick={() => setShowJobModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-[#141824] hover:border-[#FF4D15] transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-[#141824] hover:border-[#FF4D15] transition cursor-pointer"
           >
             <Wrench className="w-3.5 h-3.5 text-[#FF4D15]" />
             Import Job Card ({openJobs.length})
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => handleSave("held", false)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             <PauseCircle className="w-3.5 h-3.5" />
             Hold bill <span className="text-[10px] text-slate-400">F8</span>
@@ -325,10 +468,18 @@ function BillingContent() {
 
           <button
             onClick={() => setShowHeldModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             <Clock className="w-3.5 h-3.5" />
             Held ({heldBills.length})
+          </button>
+
+          <button
+            onClick={() => setShowHistoryModal(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <History className="w-3.5 h-3.5" />
+            Recent Bills
           </button>
         </div>
       </div>
@@ -364,7 +515,7 @@ function BillingContent() {
           </div>
 
           {/* Current Bill Items */}
-          <div className="bg-white rounded-3xl p-4 md:p-5 border border-slate-200/80 min-h-[200px]">
+          <div className="bg-white rounded-3xl p-4 md:p-5 border border-slate-200/80 min-h-[190px]">
             {cart.length === 0 ? (
               <div className="py-10 text-center">
                 <p className="text-sm font-bold text-[#141824]">
@@ -450,15 +601,16 @@ function BillingContent() {
 
           {/* Quick Add Section */}
           <div>
-            <div className="text-xs font-bold text-[#141824] mb-2">
-              Quick add
-            </div>
+            <div className="text-xs font-bold text-[#141824] mb-2">Quick add</div>
             <div className="flex flex-wrap gap-1.5 mb-3">
               {CATEGORIES.map((cat) => (
                 <button
                   key={cat}
-                  onClick={() => setActiveCat(cat)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+                  onClick={() => {
+                    setActiveCat(cat);
+                    setPartPage(1);
+                  }}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
                     activeCat === cat
                       ? "bg-[#131722] text-white"
                       : "bg-white text-slate-600 border border-slate-200 hover:border-slate-300"
@@ -469,73 +621,125 @@ function BillingContent() {
               ))}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-              {filteredParts.slice(0, 12).map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => addPartToCart(p)}
-                  className="text-left bg-white hover:border-[#FF4D15] border border-slate-200/80 rounded-2xl p-3 transition group card-hover active:scale-[0.97] cursor-pointer"
-                >
-                  <div className="text-[10px] font-semibold text-slate-400">
-                    {p.category} · GST {p.gst_rate}%
-                  </div>
-                  <div className="text-xs font-bold text-[#141824] mt-0.5 line-clamp-2 group-hover:text-[#FF4D15]">
-                    {p.name}
-                  </div>
-                  <div className="flex items-center justify-between mt-2">
-                    <span className="text-xs font-bold text-[#141824]">
-                      {formatINR(p.sell_price)}
+            {loadingParts ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="h-24 rounded-2xl bg-slate-200/70 animate-pulse" />
+                ))}
+              </div>
+            ) : pagedParts.length === 0 ? (
+              <div className="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border border-slate-200">
+                No parts matching &quot;{partQuery || activeCat}&quot;.
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                  {pagedParts.map((p) => (
+                    <button
+                      key={p.id}
+                      onClick={() => addPartToCart(p)}
+                      className="text-left bg-white hover:border-[#FF4D15] border border-slate-200/80 rounded-2xl p-3 transition group card-hover active:scale-[0.97] cursor-pointer"
+                    >
+                      <div className="text-[10px] font-semibold text-slate-400">
+                        {p.category} · GST {p.gst_rate}%
+                      </div>
+                      <div className="text-xs font-bold text-[#141824] mt-0.5 line-clamp-2 group-hover:text-[#FF4D15]">
+                        {p.name}
+                      </div>
+                      <div className="flex items-center justify-between mt-2">
+                        <span className="text-xs font-bold text-[#141824]">
+                          {formatINR(p.sell_price)}
+                        </span>
+                        {!p.is_service && (
+                          <span
+                            className={`text-[10px] font-semibold ${
+                              p.stock_qty <= 5 ? "text-rose-600" : "text-slate-400"
+                            }`}
+                          >
+                            {p.stock_qty} left
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+                {totalPartPages > 1 && (
+                  <div className="flex items-center justify-between mt-3 text-xs">
+                    <span className="text-slate-500">
+                      Page {partPage} of {totalPartPages}
                     </span>
-                    {!p.is_service && (
-                      <span
-                        className={`text-[10px] font-semibold ${
-                          p.stock_qty <= 5 ? "text-rose-600" : "text-slate-400"
-                        }`}
+                    <div className="flex gap-1.5">
+                      <button
+                        disabled={partPage <= 1}
+                        onClick={() => setPartPage((p) => p - 1)}
+                        className="px-3 py-1 rounded-xl bg-white border border-slate-200 disabled:opacity-40"
                       >
-                        {p.stock_qty} left
-                      </span>
-                    )}
+                        Prev
+                      </button>
+                      <button
+                        disabled={partPage >= totalPartPages}
+                        onClick={() => setPartPage((p) => p + 1)}
+                        className="px-3 py-1 rounded-xl bg-white border border-slate-200 disabled:opacity-40"
+                      >
+                        Next
+                      </button>
+                    </div>
                   </div>
-                </button>
-              ))}
-            </div>
+                )}
+              </>
+            )}
           </div>
         </div>
 
         {/* Right 4 Cols — Dark Obsidian Checkout Panel */}
         <div
           data-tour="bill-checkout"
-          className="lg:col-span-4 bg-[#141824] text-white rounded-3xl p-5 shadow-xl sticky top-4 space-y-4"
+          className="lg:col-span-4 bg-[#141824] text-white rounded-3xl p-5 shadow-xl sticky top-4 space-y-3.5"
         >
           {/* Customer / Vehicle Inputs */}
-          <div className="space-y-2.5">
-            <div className="relative">
-              <input
-                ref={custInputRef}
-                type="text"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Customer name (F3)"
-                className="w-full bg-white/8 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-[#FF4D15]"
-              />
+          {prefilling ? (
+            <div className="space-y-2 animate-pulse">
+              <div className="h-9 rounded-xl bg-white/10" />
+              <div className="grid grid-cols-2 gap-2">
+                <div className="h-9 rounded-xl bg-white/10" />
+                <div className="h-9 rounded-xl bg-white/10" />
+              </div>
             </div>
+          ) : (
+          <div className="space-y-2">
+            <input
+              ref={custInputRef}
+              type="text"
+              value={customerName}
+              onChange={(e) => setCustomerName(e.target.value)}
+              placeholder="Customer name (F3)"
+              className="w-full bg-white/8 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-[#FF4D15]"
+            />
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="text"
+                maxLength={10}
                 value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-                placeholder="Mobile number"
+                onChange={(e) =>
+                  setCustomerPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
+                }
+                placeholder="10-digit Mobile"
                 className="w-full bg-white/8 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-[#FF4D15]"
               />
               <input
                 type="text"
                 value={vehicleNo}
-                onChange={(e) => setVehicleNo(e.target.value.toUpperCase())}
-                placeholder="Vehicle No"
+                onChange={(e) =>
+                  setVehicleNo(
+                    e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")
+                  )
+                }
+                placeholder="Vehicle No (TN09...)"
                 className="w-full bg-white/8 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-400 uppercase focus:outline-none focus:border-[#FF4D15]"
               />
             </div>
           </div>
+          )}
 
           {/* GST Toggle & Discount */}
           <div className="flex items-center justify-between py-2 border-y border-white/10 text-xs">
@@ -562,7 +766,7 @@ function BillingContent() {
           </div>
 
           {/* Totals */}
-          <div className="space-y-1.5 text-xs">
+          <div className="space-y-1 text-xs">
             <div className="flex justify-between text-slate-400">
               <span>Subtotal</span>
               <span>{formatINR(subtotal)}</span>
@@ -579,12 +783,48 @@ function BillingContent() {
                 <span>- {formatINR(discNum)}</span>
               </div>
             )}
-            <div className="flex items-baseline justify-between pt-2">
-              <span className="text-xs text-slate-300 font-medium">To pay</span>
-              <span className="text-3xl font-bold tracking-tight">
+            <div className="flex items-baseline justify-between pt-1.5">
+              <span className="text-xs text-slate-300 font-medium">Grand Total</span>
+              <span className="text-2xl font-bold tracking-tight">
                 {formatINR(grandTotal)}
               </span>
             </div>
+          </div>
+
+          {/* Amount Received / Part-Payment / Pay Later */}
+          <div className="bg-white/6 rounded-2xl p-3 space-y-2 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-300 font-semibold">Amount Received</span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomPaidEdited(true);
+                    setAmountReceived("0");
+                  }}
+                  className="px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-[10px] font-semibold"
+                >
+                  Pay Later
+                </button>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={customPaidEdited ? amountReceived : String(grandTotal)}
+                  onChange={(e) => {
+                    setCustomPaidEdited(true);
+                    setAmountReceived(e.target.value);
+                  }}
+                  className="w-24 bg-white/10 rounded-lg px-2 py-1 text-right font-bold focus:outline-none focus:ring-1 focus:ring-[#FF4D15]"
+                />
+              </div>
+            </div>
+            {balanceDue > 0 && (
+              <div className="flex justify-between text-amber-300 font-bold">
+                <span>Balance Due</span>
+                <span>{formatINR(balanceDue)}</span>
+              </div>
+            )}
           </div>
 
           {/* Payment Mode Pills */}
@@ -594,7 +834,7 @@ function BillingContent() {
                 key={mode}
                 type="button"
                 onClick={() => setPaymentMode(mode)}
-                className={`py-2 rounded-xl text-xs font-bold uppercase transition ${
+                className={`py-2 rounded-xl text-xs font-bold uppercase transition cursor-pointer ${
                   paymentMode === mode
                     ? "bg-[#FF4D15] text-white"
                     : "bg-white/10 text-slate-300 hover:bg-white/15"
@@ -643,7 +883,7 @@ function BillingContent() {
             type="button"
             disabled={saving}
             onClick={() => handleSave("paid", false)}
-            className="w-full text-center text-xs text-slate-400 hover:text-white underline"
+            className="w-full text-center text-xs text-slate-400 hover:text-white underline cursor-pointer"
           >
             Save without paper
           </button>
@@ -715,14 +955,7 @@ function BillingContent() {
               {heldBills.map((hb) => (
                 <button
                   key={hb.id}
-                  onClick={() => {
-                    setHeldBillId(hb.id);
-                    setCustomerName(hb.customer_name);
-                    setCustomerPhone(hb.customer_phone);
-                    setVehicleNo(hb.vehicle_no);
-                    setCart(hb.items || []);
-                    setShowHeldModal(false);
-                  }}
+                  onClick={() => restoreHeldBill(hb)}
                   className="w-full text-left p-3.5 rounded-2xl border border-slate-200 hover:border-[#FF4D15]"
                 >
                   <div className="flex justify-between text-xs font-bold">
@@ -733,6 +966,9 @@ function BillingContent() {
                   </div>
                   <div className="text-[11px] text-slate-500 mt-0.5">
                     {hb.vehicle_no || "Walk-in"} · {hb.items?.length || 0} items
+                    {Number(hb.discount_amount) > 0
+                      ? ` · Disc ${formatINR(hb.discount_amount)}`
+                      : ""}
                   </div>
                 </button>
               ))}
@@ -745,13 +981,131 @@ function BillingContent() {
           </div>
         </div>
       )}
+
+      {/* Recent Bills & Void Modal */}
+      {showHistoryModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-[#141824]">
+                Recent Bills
+              </h3>
+              <button
+                onClick={() => setShowHistoryModal(false)}
+                className="p-1.5 rounded-xl hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="overflow-y-auto space-y-2 text-xs">
+              {recentBills.map((rb) => (
+                <div
+                  key={rb.id}
+                  className="p-3 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-2"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-[#FF4D15]">
+                        {rb.bill_no}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                          rb.status === "void"
+                            ? "bg-rose-100 text-rose-700"
+                            : rb.status === "paid"
+                            ? "bg-emerald-100 text-emerald-700"
+                            : "bg-amber-100 text-amber-800"
+                        }`}
+                      >
+                        {rb.status}
+                      </span>
+                    </div>
+                    <div className="text-slate-600 mt-0.5">
+                      {rb.customer_name} {rb.vehicle_no ? `· ${rb.vehicle_no}` : ""}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-[#141824]">
+                      {formatINR(rb.grand_total)}
+                    </span>
+                    <button
+                      onClick={() => router.push(`/bills/${rb.id}/print`)}
+                      className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 font-semibold"
+                    >
+                      Print
+                    </button>
+                    {userRole === "owner" && rb.status !== "void" && (
+                      <button
+                        onClick={() => {
+                          setVoidTarget(rb);
+                          setVoidReason("");
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 font-semibold"
+                      >
+                        <Ban className="w-3 h-3" />
+                        Void
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Void Bill Confirmation Modal */}
+      {voidTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <h3 className="text-base font-bold text-[#141824]">
+              Void Bill {voidTarget.bill_no}?
+            </h3>
+            <p className="text-xs text-slate-500 mt-1">
+              This will cancel the bill ({formatINR(voidTarget.grand_total)}), restore spare parts stock, and record an audit entry.
+            </p>
+            <form onSubmit={handleVoidBill} className="mt-4 space-y-3 text-xs">
+              <input
+                required
+                minLength={3}
+                placeholder="Mandatory reason for voiding (e.g. Wrong item billed)"
+                value={voidReason}
+                onChange={(e) => setVoidReason(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setVoidTarget(null)}
+                  className="px-4 py-2 rounded-xl font-semibold text-slate-600 hover:bg-slate-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl font-semibold bg-rose-600 text-white hover:bg-rose-700"
+                >
+                  Confirm Void Bill
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </AppShell>
   );
 }
 
 export default function BillingPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-slate-500">Loading billing counter...</div>}>
+    <Suspense
+      fallback={
+        <div className="p-8 text-xs text-slate-500">
+          Loading billing counter...
+        </div>
+      }
+    >
       <BillingContent />
     </Suspense>
   );

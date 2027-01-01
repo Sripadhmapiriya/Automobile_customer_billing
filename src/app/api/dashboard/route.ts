@@ -8,6 +8,7 @@ export async function GET(req: NextRequest) {
 
   await ensureDatabase();
   const range = req.nextUrl.searchParams.get("range") || "days";
+  const isOwner = user.role === "owner";
 
   const todayStats = await queryOne<{
     sales: string;
@@ -21,22 +22,46 @@ export async function GET(req: NextRequest) {
       COALESCE(SUM(grand_total), 0)::numeric(10,2) AS sales,
       COUNT(*)::int AS bills_count,
       COALESCE(AVG(grand_total), 0)::numeric(10,2) AS avg_bill,
-      COALESCE(SUM(CASE WHEN payment_mode = 'cash' THEN grand_total ELSE 0 END), 0)::numeric(10,2) AS cash_total,
-      COALESCE(SUM(CASE WHEN payment_mode = 'upi' THEN grand_total ELSE 0 END), 0)::numeric(10,2) AS upi_total,
-      COALESCE(SUM(CASE WHEN payment_mode = 'card' THEN grand_total ELSE 0 END), 0)::numeric(10,2) AS card_total
+      COALESCE(SUM(CASE WHEN payment_mode = 'cash' THEN paid_amount ELSE 0 END), 0)::numeric(10,2) AS cash_total,
+      COALESCE(SUM(CASE WHEN payment_mode = 'upi' THEN paid_amount ELSE 0 END), 0)::numeric(10,2) AS upi_total,
+      COALESCE(SUM(CASE WHEN payment_mode = 'card' THEN paid_amount ELSE 0 END), 0)::numeric(10,2) AS card_total
     FROM bills
-    WHERE status = 'paid' AND DATE(created_at) = CURRENT_DATE
+    WHERE status IN ('paid', 'partial', 'due') AND DATE(created_at) = CURRENT_DATE
   `);
 
-  const todayExpenses = await queryOne<{ total: string }>(`
-    SELECT COALESCE(SUM(amount), 0)::numeric(10,2) AS total
-    FROM expenses
-    WHERE expense_date = CURRENT_DATE
+  const todayDueCollected = await queryOne<{
+    cash: string;
+    upi: string;
+    card: string;
+  }>(`
+    SELECT
+      COALESCE(SUM(CASE WHEN dp.payment_mode = 'cash' THEN dp.amount ELSE 0 END), 0)::numeric(10,2) AS cash,
+      COALESCE(SUM(CASE WHEN dp.payment_mode = 'upi' THEN dp.amount ELSE 0 END), 0)::numeric(10,2) AS upi,
+      COALESCE(SUM(CASE WHEN dp.payment_mode = 'card' THEN dp.amount ELSE 0 END), 0)::numeric(10,2) AS card
+    FROM due_payments dp
+    JOIN bills b ON b.id = dp.bill_id
+    WHERE DATE(dp.created_at) = CURRENT_DATE AND DATE(b.created_at) < CURRENT_DATE AND b.status != 'void'
   `);
 
-  const todayClosed = await queryOne<{ id: number; net_cash: string }>(
-    `SELECT id, net_cash FROM day_closings WHERE closing_date = CURRENT_DATE`
-  );
+  const pendingDues = await queryOne<{ total: string; count: number }>(`
+    SELECT COALESCE(SUM(balance_amount), 0)::numeric(10,2) AS total, COUNT(*)::int AS count
+    FROM bills
+    WHERE status IN ('partial', 'due') AND balance_amount > 0
+  `);
+
+  const todayExpenses = isOwner
+    ? await queryOne<{ total: string }>(`
+        SELECT COALESCE(SUM(amount), 0)::numeric(10,2) AS total
+        FROM expenses
+        WHERE expense_date = CURRENT_DATE
+      `)
+    : null;
+
+  const todayClosed = isOwner
+    ? await queryOne<{ id: number; net_cash: string }>(
+        `SELECT id, net_cash FROM day_closings WHERE closing_date = CURRENT_DATE`
+      )
+    : null;
 
   const jobCounts = await queryOne<{
     waiting: number;
@@ -84,9 +109,10 @@ export async function GET(req: NextRequest) {
       SUM(bi.line_total)::numeric(10,2) AS total_amount
     FROM bill_items bi
     JOIN bills b ON b.id = bi.bill_id
-    WHERE b.status = 'paid' AND b.created_at >= NOW() - INTERVAL '7 days'
+    WHERE b.status IN ('paid', 'partial', 'due')
+      AND b.created_at >= NOW() - INTERVAL '7 days'
     GROUP BY bi.item_name
-    ORDER BY total_qty DESC
+    ORDER BY total_qty DESC, total_amount DESC
     LIMIT 4
   `);
 
@@ -102,7 +128,7 @@ export async function GET(req: NextRequest) {
         INTERVAL '1 week'
       ) d
       LEFT JOIN bills b
-        ON DATE_TRUNC('week', b.created_at) = d AND b.status = 'paid'
+        ON DATE_TRUNC('week', b.created_at) = d AND b.status IN ('paid', 'partial', 'due')
       GROUP BY d
       ORDER BY d ASC
     `);
@@ -118,7 +144,7 @@ export async function GET(req: NextRequest) {
         INTERVAL '1 month'
       ) d
       LEFT JOIN bills b
-        ON DATE_TRUNC('month', b.created_at) = d AND b.status = 'paid'
+        ON DATE_TRUNC('month', b.created_at) = d AND b.status IN ('paid', 'partial', 'due')
       GROUP BY d
       ORDER BY d ASC
     `);
@@ -130,7 +156,7 @@ export async function GET(req: NextRequest) {
         COALESCE(SUM(b.grand_total), 0)::numeric(10,2) AS total
       FROM generate_series(CURRENT_DATE - INTERVAL '13 days', CURRENT_DATE, INTERVAL '1 day') d
       LEFT JOIN bills b
-        ON DATE(b.created_at) = d::date AND b.status = 'paid'
+        ON DATE(b.created_at) = d::date AND b.status IN ('paid', 'partial', 'due')
       GROUP BY d
       ORDER BY d ASC
     `);
@@ -138,15 +164,20 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json({
+    role: user.role,
     today: {
       sales: Number(todayStats?.sales || 0),
       billsCount: todayStats?.bills_count || 0,
       avgBill: Number(todayStats?.avg_bill || 0),
-      cash: Number(todayStats?.cash_total || 0),
-      upi: Number(todayStats?.upi_total || 0),
-      card: Number(todayStats?.card_total || 0),
-      expenses: Number(todayExpenses?.total || 0),
-      closed: Boolean(todayClosed),
+      cash: Number(todayStats?.cash_total || 0) + Number(todayDueCollected?.cash || 0),
+      upi: Number(todayStats?.upi_total || 0) + Number(todayDueCollected?.upi || 0),
+      card: Number(todayStats?.card_total || 0) + Number(todayDueCollected?.card || 0),
+      expenses: isOwner ? Number(todayExpenses?.total || 0) : null,
+      closed: isOwner ? Boolean(todayClosed) : false,
+    },
+    pendingDues: {
+      total: Number(pendingDues?.total || 0),
+      count: pendingDues?.count || 0,
     },
     jobs: jobCounts || { waiting: 0, in_progress: 0, ready: 0, delivered_today: 0 },
     lowStockParts,

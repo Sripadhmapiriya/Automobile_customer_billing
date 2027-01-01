@@ -27,6 +27,7 @@ interface StaffUser {
   name: string;
   email: string;
   role: string;
+  active: boolean;
 }
 
 export default function SettingsPage() {
@@ -108,6 +109,33 @@ export default function SettingsPage() {
       setNewUser({ name: "", email: "", password: "", role: "staff" });
       load();
     }
+  };
+
+  const toggleUserActive = async (u: StaffUser) => {
+    if (!confirm(`${u.active ? "Disable" : "Enable"} login for ${u.name}?`)) return;
+    const res = await fetch("/api/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: u.id, active: !u.active }),
+    });
+    if (res.ok) load();
+  };
+
+  const toggleUserRole = async (u: StaffUser) => {
+    const nextRole = u.role === "owner" ? "staff" : "owner";
+    if (!confirm(`Change ${u.name}'s role to ${nextRole.toUpperCase()}?`)) return;
+    const res = await fetch("/api/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: u.id, role: nextRole }),
+    });
+    if (res.ok) load();
+  };
+
+  const deleteUser = async (u: StaffUser) => {
+    if (!confirm(`Delete user ${u.name} (${u.email})?`)) return;
+    const res = await fetch(`/api/settings?userId=${u.id}`, { method: "DELETE" });
+    if (res.ok) load();
   };
 
   return (
@@ -409,15 +437,41 @@ export default function SettingsPage() {
             {users.map((u) => (
               <div
                 key={u.id}
-                className="flex items-center justify-between bg-[#F4F5F9] px-3.5 py-2.5 rounded-xl"
+                className="flex flex-wrap items-center justify-between gap-2 bg-[#F4F5F9] px-3.5 py-2.5 rounded-xl"
               >
                 <div>
-                  <div className="font-bold text-[#141824]">{u.name}</div>
+                  <div className="font-bold text-[#141824]">
+                    {u.name}{" "}
+                    {!u.active && (
+                      <span className="text-[10px] text-rose-600">(Disabled)</span>
+                    )}
+                  </div>
                   <div className="text-[11px] text-slate-500">{u.email}</div>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#131722] text-white text-[10px] font-semibold uppercase">
-                  {u.role}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleUserRole(u)}
+                    className="px-2.5 py-1 rounded-full bg-[#131722] text-white text-[10px] font-semibold uppercase hover:bg-slate-800"
+                    title="Click to switch role"
+                  >
+                    {u.role}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleUserActive(u)}
+                    className="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-semibold text-slate-700"
+                  >
+                    {u.active ? "Disable" : "Enable"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteUser(u)}
+                    className="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-[10px] font-semibold"
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
             ))}
           </div>

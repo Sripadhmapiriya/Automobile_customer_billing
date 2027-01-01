@@ -18,6 +18,10 @@ interface Bill {
   gst_total: number;
   discount_amount: number;
   grand_total: number;
+  paid_amount: number;
+  balance_amount: number;
+  status: string;
+  void_reason?: string;
   payment_mode: string;
   created_at: string;
 }
@@ -176,9 +180,18 @@ export default function BillPrintPage() {
           </div>
           <div className={mode === "thermal" ? "mt-2" : "text-right"}>
             <div className="font-bold uppercase tracking-wider text-sm text-[#141824]">
-              {bill.is_gst ? "Tax Invoice" : "Service Estimate"}
+              {bill.status === "void"
+                ? "VOIDED INVOICE"
+                : bill.is_gst
+                ? "Tax Invoice"
+                : "Service Estimate"}
             </div>
             <div className="font-semibold text-[#FF4D15] mt-0.5">{bill.bill_no}</div>
+            {bill.status === "void" && bill.void_reason && (
+              <div className="text-[10px] font-bold text-rose-600">
+                Reason: {bill.void_reason}
+              </div>
+            )}
             <div className="text-slate-500">
               {new Date(bill.created_at).toLocaleString("en-IN")}
             </div>
@@ -206,36 +219,61 @@ export default function BillPrintPage() {
         </div>
 
         {/* Items Table */}
-        <table className="w-full text-left my-3">
-          <thead>
-            <tr className="border-b border-slate-200 text-slate-400 uppercase text-[10px]">
-              <th className="py-2">Item</th>
-              <th className="py-2 text-center">Qty</th>
-              <th className="py-2 text-right">Rate</th>
-              {bill.is_gst && <th className="py-2 text-right">GST</th>}
-              <th className="py-2 text-right">Amount</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
+        {mode === "thermal" ? (
+          <div className="my-3 divide-y divide-dashed divide-slate-200">
+            <div className="flex justify-between text-[9px] uppercase text-slate-500 pb-1 font-bold">
+              <span>Item / Qty × Rate</span>
+              <span>Amount</span>
+            </div>
             {items.map((it) => (
-              <tr key={it.id}>
-                <td className="py-2 pr-2 font-medium text-[#141824]">
+              <div key={it.id} className="py-1.5">
+                <div className="font-semibold text-[#141824] leading-snug">
                   {it.item_name}
-                </td>
-                <td className="py-2 text-center">{it.qty}</td>
-                <td className="py-2 text-right">{formatINR(it.unit_price)}</td>
-                {bill.is_gst && (
-                  <td className="py-2 text-right text-slate-500">
-                    {it.gst_rate}%
-                  </td>
-                )}
-                <td className="py-2 text-right font-semibold">
-                  {formatINR(it.line_total)}
-                </td>
-              </tr>
+                </div>
+                <div className="flex justify-between text-[10px] text-slate-600 mt-0.5">
+                  <span>
+                    {it.qty} × {formatINR(it.unit_price)}
+                    {bill.is_gst ? ` (GST ${it.gst_rate}%)` : ""}
+                  </span>
+                  <span className="font-bold text-[#141824]">
+                    {formatINR(it.line_total)}
+                  </span>
+                </div>
+              </div>
             ))}
-          </tbody>
-        </table>
+          </div>
+        ) : (
+          <table className="w-full text-left my-3">
+            <thead>
+              <tr className="border-b border-slate-200 text-slate-400 uppercase text-[10px]">
+                <th className="py-2">Item</th>
+                <th className="py-2 text-center">Qty</th>
+                <th className="py-2 text-right">Rate</th>
+                {bill.is_gst && <th className="py-2 text-right">GST</th>}
+                <th className="py-2 text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {items.map((it) => (
+                <tr key={it.id}>
+                  <td className="py-2 pr-2 font-medium text-[#141824]">
+                    {it.item_name}
+                  </td>
+                  <td className="py-2 text-center">{it.qty}</td>
+                  <td className="py-2 text-right">{formatINR(it.unit_price)}</td>
+                  {bill.is_gst && (
+                    <td className="py-2 text-right text-slate-500">
+                      {it.gst_rate}%
+                    </td>
+                  )}
+                  <td className="py-2 text-right font-semibold">
+                    {formatINR(it.line_total)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
 
         {/* Totals */}
         <div className="border-t border-dashed border-slate-300 pt-3 space-y-1">
@@ -244,10 +282,16 @@ export default function BillPrintPage() {
             <span>{formatINR(bill.subtotal)}</span>
           </div>
           {bill.is_gst && (
-            <div className="flex justify-between text-slate-500">
-              <span>CGST + SGST</span>
-              <span>{formatINR(bill.gst_total)}</span>
-            </div>
+            <>
+              <div className="flex justify-between text-slate-500">
+                <span>CGST</span>
+                <span>{formatINR(Number(bill.gst_total) / 2)}</span>
+              </div>
+              <div className="flex justify-between text-slate-500">
+                <span>SGST</span>
+                <span>{formatINR(Number(bill.gst_total) / 2)}</span>
+              </div>
+            </>
           )}
           {Number(bill.discount_amount) > 0 && (
             <div className="flex justify-between text-emerald-600">
@@ -259,6 +303,18 @@ export default function BillPrintPage() {
             <span>Grand Total ({bill.payment_mode.toUpperCase()})</span>
             <span>{formatINR(bill.grand_total)}</span>
           </div>
+          {Number(bill.balance_amount) > 0 && (
+            <>
+              <div className="flex justify-between text-xs font-semibold text-emerald-700">
+                <span>Paid Amount</span>
+                <span>{formatINR(bill.paid_amount)}</span>
+              </div>
+              <div className="flex justify-between text-xs font-bold text-rose-600">
+                <span>Balance Due</span>
+                <span>{formatINR(bill.balance_amount)}</span>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Footer */}

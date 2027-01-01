@@ -40,6 +40,10 @@ export async function queryOne<T extends QueryResultRow = QueryResultRow>(
   return rows[0] ?? null;
 }
 
+export async function getPoolInstance(): Promise<Pool> {
+  return getPool();
+}
+
 export async function ensureDatabase(): Promise<void> {
   if (!global.__dbInitialized) {
     global.__dbInitialized = initSchemaAndSeed();
@@ -164,12 +168,26 @@ async function initSchemaAndSeed(): Promise<void> {
       gst_total NUMERIC(10, 2) NOT NULL DEFAULT 0,
       discount_amount NUMERIC(10, 2) NOT NULL DEFAULT 0,
       grand_total NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      paid_amount NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      balance_amount NUMERIC(10, 2) NOT NULL DEFAULT 0,
       payment_mode TEXT NOT NULL DEFAULT 'cash' CHECK (payment_mode IN ('cash', 'upi', 'card')),
-      status TEXT NOT NULL DEFAULT 'paid' CHECK (status IN ('paid', 'held')),
+      status TEXT NOT NULL DEFAULT 'paid' CHECK (status IN ('paid', 'partial', 'due', 'held', 'void')),
+      void_reason TEXT DEFAULT '',
+      voided_by TEXT DEFAULT '',
+      voided_at TIMESTAMPTZ,
       whatsapp_sent BOOLEAN NOT NULL DEFAULT FALSE,
       created_by TEXT DEFAULT '',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+
+    ALTER TABLE bills ADD COLUMN IF NOT EXISTS paid_amount NUMERIC(10, 2) NOT NULL DEFAULT 0;
+    ALTER TABLE bills ADD COLUMN IF NOT EXISTS balance_amount NUMERIC(10, 2) NOT NULL DEFAULT 0;
+    ALTER TABLE bills ADD COLUMN IF NOT EXISTS void_reason TEXT DEFAULT '';
+    ALTER TABLE bills ADD COLUMN IF NOT EXISTS voided_by TEXT DEFAULT '';
+    ALTER TABLE bills ADD COLUMN IF NOT EXISTS voided_at TIMESTAMPTZ;
+    ALTER TABLE bills DROP CONSTRAINT IF EXISTS bills_status_check;
+    ALTER TABLE bills ADD CONSTRAINT bills_status_check CHECK (status IN ('paid', 'partial', 'due', 'held', 'void'));
+    UPDATE bills SET paid_amount = grand_total, balance_amount = 0 WHERE status = 'paid' AND paid_amount = 0 AND grand_total > 0;
 
     CREATE TABLE IF NOT EXISTS bill_items (
       id SERIAL PRIMARY KEY,
@@ -182,7 +200,30 @@ async function initSchemaAndSeed(): Promise<void> {
       gst_amount NUMERIC(10, 2) NOT NULL DEFAULT 0,
       line_total NUMERIC(10, 2) NOT NULL DEFAULT 0,
       mechanic_id INTEGER REFERENCES mechanics(id) ON DELETE SET NULL,
-      mechanic_name TEXT DEFAULT ''
+      mechanic_name TEXT DEFAULT '',
+      from_job_card BOOLEAN NOT NULL DEFAULT FALSE
+    );
+
+    ALTER TABLE bill_items ADD COLUMN IF NOT EXISTS from_job_card BOOLEAN NOT NULL DEFAULT FALSE;
+
+    CREATE TABLE IF NOT EXISTS due_payments (
+      id SERIAL PRIMARY KEY,
+      bill_id INTEGER NOT NULL REFERENCES bills(id) ON DELETE CASCADE,
+      amount NUMERIC(10, 2) NOT NULL,
+      payment_mode TEXT NOT NULL DEFAULT 'cash' CHECK (payment_mode IN ('cash', 'upi', 'card')),
+      notes TEXT DEFAULT '',
+      received_by TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS audit_logs (
+      id SERIAL PRIMARY KEY,
+      entity_type TEXT NOT NULL,
+      entity_id INTEGER,
+      action TEXT NOT NULL,
+      details TEXT DEFAULT '',
+      actor_name TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
     CREATE TABLE IF NOT EXISTS expenses (

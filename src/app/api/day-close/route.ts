@@ -5,6 +5,9 @@ import { getSession } from "@/lib/auth";
 export async function GET() {
   const user = await getSession();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (user.role !== "owner") {
+    return NextResponse.json({ error: "Not permitted: Owner access required" }, { status: 403 });
+  }
 
   await ensureDatabase();
   const closings = await query(`SELECT * FROM day_closings ORDER BY closing_date DESC LIMIT 30`);
@@ -14,6 +17,9 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const user = await getSession();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (user.role !== "owner") {
+    return NextResponse.json({ error: "Not permitted: Owner access required" }, { status: 403 });
+  }
 
   await ensureDatabase();
   const { notes } = await req.json().catch(() => ({ notes: "" }));
@@ -25,12 +31,12 @@ export async function POST(req: NextRequest) {
     cnt: number;
   }>(`
     SELECT
-      COALESCE(SUM(CASE WHEN payment_mode = 'cash' THEN grand_total ELSE 0 END), 0)::numeric(10,2) AS cash,
-      COALESCE(SUM(CASE WHEN payment_mode = 'upi' THEN grand_total ELSE 0 END), 0)::numeric(10,2) AS upi,
-      COALESCE(SUM(CASE WHEN payment_mode = 'card' THEN grand_total ELSE 0 END), 0)::numeric(10,2) AS card,
+      COALESCE(SUM(CASE WHEN payment_mode = 'cash' THEN paid_amount ELSE 0 END), 0)::numeric(10,2) AS cash,
+      COALESCE(SUM(CASE WHEN payment_mode = 'upi' THEN paid_amount ELSE 0 END), 0)::numeric(10,2) AS upi,
+      COALESCE(SUM(CASE WHEN payment_mode = 'card' THEN paid_amount ELSE 0 END), 0)::numeric(10,2) AS card,
       COUNT(*)::int AS cnt
     FROM bills
-    WHERE status = 'paid' AND DATE(created_at) = CURRENT_DATE
+    WHERE status IN ('paid', 'partial', 'due') AND DATE(created_at) = CURRENT_DATE
   `);
 
   const exp = await queryOne<{ total: string }>(`
@@ -60,6 +66,11 @@ export async function POST(req: NextRequest) {
        closed_by = EXCLUDED.closed_by
      RETURNING *`,
     [cash, upi, card, expensesTotal, netCash, totals?.cnt || 0, notes || "", user.name]
+  );
+
+  await query(
+    `INSERT INTO audit_logs (entity_type, entity_id, action, details, actor_name) VALUES ('day_close', $1, 'close', $2, $3)`,
+    [closing?.id || null, `Net cash: ₹${netCash}`, user.name]
   );
 
   return NextResponse.json({ closing }, { status: 201 });

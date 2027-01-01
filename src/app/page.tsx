@@ -22,6 +22,7 @@ import { MotorcycleAnimatedSvg } from "@/components/BikeIcons";
 import { formatINR } from "@/lib/format";
 
 interface DashboardData {
+  role: "owner" | "staff";
   today: {
     sales: number;
     billsCount: number;
@@ -29,8 +30,12 @@ interface DashboardData {
     cash: number;
     upi: number;
     card: number;
-    expenses: number;
+    expenses: number | null;
     closed: boolean;
+  };
+  pendingDues: {
+    total: number;
+    count: number;
   };
   jobs: {
     waiting: number;
@@ -130,14 +135,16 @@ export default function DashboardPage() {
             <span>{nowText || "Live"}</span>
           </div>
 
-          <button
-            data-tour="dash-close-day"
-            onClick={() => setCloseOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white border border-slate-300 text-[#141824] hover:bg-slate-50 transition"
-          >
-            <Lock className="w-3.5 h-3.5" />
-            {data?.today.closed ? "Day Closed ✓" : "Close the day"}
-          </button>
+          {data?.role === "owner" && (
+            <button
+              data-tour="dash-close-day"
+              onClick={() => setCloseOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white border border-slate-300 text-[#141824] hover:bg-slate-50 transition"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              {data?.today.closed ? "Day Closed ✓" : "Close the day"}
+            </button>
+          )}
 
           <Link
             data-tour="dash-new-bill"
@@ -402,13 +409,23 @@ export default function DashboardPage() {
               <Package className="w-4 h-4 text-[#FF7A50]" />
               Stock-in
             </Link>
-            <Link
-              href="/expenses"
-              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/8 hover:bg-[#FF4D15] text-xs font-semibold transition"
-            >
-              <Wallet className="w-4 h-4 text-[#FF7A50]" />
-              Add expense
-            </Link>
+            {data?.role === "owner" ? (
+              <Link
+                href="/expenses"
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/8 hover:bg-[#FF4D15] text-xs font-semibold transition"
+              >
+                <Wallet className="w-4 h-4 text-[#FF7A50]" />
+                Add expense
+              </Link>
+            ) : (
+              <Link
+                href="/customers"
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/8 hover:bg-[#FF4D15] text-xs font-semibold transition"
+              >
+                <Wallet className="w-4 h-4 text-[#FF7A50]" />
+                Collect due
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -442,36 +459,60 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Today's Cash & Expenses */}
-        <div className="bg-white rounded-3xl p-5 border border-slate-200/70 flex flex-col justify-between animate-stagger stagger-5 card-hover">
-          <div>
-            <h3 className="text-sm font-bold text-[#141824] mb-3">
-              Cash drawer &amp; expenses
-            </h3>
-            <div className="space-y-2 text-xs">
-              <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500">Cash Collected</span>
-                <span className="font-semibold text-[#141824]">
-                  {formatINR(data?.today.cash)}
-                </span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500">Today&apos;s Petty Expenses</span>
-                <span className="font-semibold text-rose-600">
-                  - {formatINR(data?.today.expenses)}
-                </span>
+        {/* Owner: Cash Drawer & Expenses | Staff: Pending Dues */}
+        {data?.role === "owner" ? (
+          <div className="bg-white rounded-3xl p-5 border border-slate-200/70 flex flex-col justify-between animate-stagger stagger-5 card-hover">
+            <div>
+              <h3 className="text-sm font-bold text-[#141824] mb-3">
+                Cash drawer &amp; expenses
+              </h3>
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Cash Collected</span>
+                  <span className="font-semibold text-[#141824]">
+                    {formatINR(data?.today.cash)}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Today&apos;s Petty Expenses</span>
+                  <span className="font-semibold text-rose-600">
+                    - {formatINR(data?.today.expenses)}
+                  </span>
+                </div>
               </div>
             </div>
+            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-500">
+                Net Cash in Drawer
+              </span>
+              <span className="text-xl font-bold text-[#141824]">
+                {formatINR((data?.today.cash || 0) - (data?.today.expenses || 0))}
+              </span>
+            </div>
           </div>
-          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">
-              Net Cash in Drawer
-            </span>
-            <span className="text-xl font-bold text-[#141824]">
-              {formatINR((data?.today.cash || 0) - (data?.today.expenses || 0))}
-            </span>
+        ) : (
+          <div className="bg-white rounded-3xl p-5 border border-slate-200/70 flex flex-col justify-between animate-stagger stagger-5 card-hover">
+            <div>
+              <h3 className="text-sm font-bold text-[#141824] mb-3">
+                Pending Customer Dues
+              </h3>
+              <p className="text-xs text-slate-500">
+                {data?.pendingDues.count || 0} bills have pending part-payment or Pay Later balances.
+              </p>
+            </div>
+            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+              <span className="text-xl font-bold text-[#FF4D15]">
+                {formatINR(data?.pendingDues.total || 0)}
+              </span>
+              <Link
+                href="/customers"
+                className="px-3.5 py-2 rounded-xl bg-[#131722] text-white text-xs font-semibold"
+              >
+                Collect Due
+              </Link>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Top used parts */}
         <div className="bg-white rounded-3xl p-5 border border-slate-200/70 animate-stagger stagger-6 card-hover">

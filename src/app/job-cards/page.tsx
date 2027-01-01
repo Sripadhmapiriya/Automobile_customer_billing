@@ -13,7 +13,9 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { WheelSpinnerSvg } from "@/components/BikeIcons";
+import { Toast, ToastState } from "@/components/Toast";
 import { buildWhatsAppUrl, formatINR } from "@/lib/format";
+import { isValidPhone, isValidVehicleNo } from "@/lib/validation";
 
 interface JobPart {
   id: number;
@@ -96,12 +98,24 @@ export default function JobCardsPage() {
     notes: "",
   });
   const [errorMsg, setErrorMsg] = useState("");
+  const [loadingJobs, setLoadingJobs] = useState(true);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [page, setPage] = useState(1);
+
+  const showToast = (message: string, type: "success" | "error" = "success") => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3500);
+  };
 
   const loadData = () => {
+    setLoadingJobs(true);
     const params = new URLSearchParams({ status: statusFilter, q: search });
     fetch(`/api/job-cards?${params.toString()}`)
       .then((r) => r.json())
-      .then((d) => setJobs(d.jobs || []));
+      .then((d) => {
+        setJobs(d.jobs || []);
+        setLoadingJobs(false);
+      });
   };
 
   useEffect(() => {
@@ -121,6 +135,20 @@ export default function JobCardsPage() {
   const handleCreateJob = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
+
+    if (!isValidPhone(form.customer_phone)) {
+      setErrorMsg("Mobile number must be exactly 10 digits.");
+      return;
+    }
+    if (!isValidVehicleNo(form.vehicle_no)) {
+      setErrorMsg("Enter a valid vehicle number (e.g. TN09CD4521).");
+      return;
+    }
+    if (Number(form.km_reading || 0) < 0 || Number(form.approx_quote || 0) < 0) {
+      setErrorMsg("KM reading and approximate quote cannot be negative.");
+      return;
+    }
+
     const res = await fetch("/api/job-cards", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -132,6 +160,7 @@ export default function JobCardsPage() {
       return;
     }
     setNewOpen(false);
+    showToast(`Created Job Card ${data.job?.job_no || ""}`);
     setForm({
       customer_name: "",
       customer_phone: "",
@@ -146,12 +175,29 @@ export default function JobCardsPage() {
     loadData();
   };
 
-  const handleStatusChange = async (jobId: number, status: string) => {
-    await fetch(`/api/job-cards/${jobId}`, {
+  const STATUS_ORDER: Record<string, number> = {
+    waiting: 0,
+    in_progress: 1,
+    ready: 2,
+    delivered: 3,
+  };
+
+  const handleStatusChange = async (job: JobCard, status: string) => {
+    if (status === job.status) return;
+    if (!confirm(`Change ${job.job_no} status to "${status.replace("_", " ").toUpperCase()}"?`)) {
+      return;
+    }
+    const res = await fetch(`/api/job-cards/${job.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error || "Cannot change status", "error");
+      return;
+    }
+    showToast(`${job.job_no} marked as ${status.replace("_", " ")}`);
     loadData();
   };
 
@@ -177,6 +223,7 @@ export default function JobCardsPage() {
       return;
     }
     setIssueJob(null);
+    showToast(`Part issued to ${issueJob.job_no}`);
     setPartForm({ part_id: "", qty: "1", mechanic_id: "", notes: "" });
     loadData();
   };
@@ -249,8 +296,15 @@ export default function JobCardsPage() {
       </div>
 
       {/* Job Cards Grid */}
+      {loadingJobs ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-56 rounded-3xl bg-white border border-slate-200 animate-pulse" />
+          ))}
+        </div>
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {jobs.map((job) => {
+        {jobs.slice((page - 1) * 10, page * 10).map((job) => {
           const partsTotal = (job.parts || []).reduce(
             (sum, p) => sum + Number(p.unit_price) * Number(p.qty),
             0
@@ -295,12 +349,19 @@ export default function JobCardsPage() {
 
                   <select
                     value={job.status}
-                    onChange={(e) => handleStatusChange(job.id, e.target.value)}
-                    className="text-xs font-semibold bg-[#F4F5F9] border border-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none"
+                    disabled={job.status === "delivered"}
+                    onChange={(e) => handleStatusChange(job, e.target.value)}
+                    className="text-xs font-semibold bg-[#F4F5F9] border border-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none disabled:opacity-60"
                   >
-                    <option value="waiting">Waiting</option>
-                    <option value="in_progress">In Progress</option>
-                    <option value="ready">Ready</option>
+                    <option value="waiting" disabled={(STATUS_ORDER[job.status] ?? 0) > 0}>
+                      Waiting
+                    </option>
+                    <option value="in_progress" disabled={(STATUS_ORDER[job.status] ?? 0) > 1}>
+                      In Progress
+                    </option>
+                    <option value="ready" disabled={(STATUS_ORDER[job.status] ?? 0) > 2}>
+                      Ready
+                    </option>
                     <option value="delivered">Delivered</option>
                   </select>
                 </div>
@@ -366,65 +427,71 @@ export default function JobCardsPage() {
               </div>
 
               {/* Actions */}
-              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                <button
-                  data-tour="jc-issue-btn"
-                  onClick={() => {
-                    setErrorMsg("");
-                    setIssueJob(job);
-                    setPartForm({
-                      part_id: partsCatalog[0]?.id ? String(partsCatalog[0].id) : "",
-                      qty: "1",
-                      mechanic_id: job.assigned_mechanic_id
-                        ? String(job.assigned_mechanic_id)
-                        : mechanics[0]?.id
-                        ? String(mechanics[0].id)
-                        : "",
-                      notes: "",
-                    });
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#131722] text-white hover:bg-slate-800 transition"
-                >
-                  <PackagePlus className="w-3.5 h-3.5 text-[#FF7A50]" />
-                  Issue Part (Mechanic)
-                </button>
+              {job.status !== "delivered" && (
+                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    data-tour="jc-issue-btn"
+                    onClick={() => {
+                      setErrorMsg("");
+                      setIssueJob(job);
+                      setPartForm({
+                        part_id: partsCatalog[0]?.id ? String(partsCatalog[0].id) : "",
+                        qty: "1",
+                        mechanic_id: job.assigned_mechanic_id
+                          ? String(job.assigned_mechanic_id)
+                          : mechanics[0]?.id
+                          ? String(mechanics[0].id)
+                          : "",
+                        notes: "",
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#131722] text-white hover:bg-slate-800 transition"
+                  >
+                    <PackagePlus className="w-3.5 h-3.5 text-[#FF7A50]" />
+                    Issue Part (Mechanic)
+                  </button>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {job.approx_quote > 0 && job.status === "waiting" && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {job.approx_quote > 0 && job.status === "waiting" && (
+                      <a
+                        href={buildWhatsAppUrl(
+                          job.customer_phone,
+                          `Hi ${job.customer_name}, approximate service estimate for your ${job.vehicle_model || "bike"} (${job.vehicle_no}) at Motokraft is ${formatINR(job.approx_quote)}. Please confirm to start work.`
+                        )}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 transition"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        Send Quote
+                      </a>
+                    )}
                     <a
-                      href={buildWhatsAppUrl(
-                        job.customer_phone,
-                        `Hi ${job.customer_name}, approximate service estimate for your ${job.vehicle_model || "bike"} (${job.vehicle_no}) at Motokraft is ${formatINR(job.approx_quote)}. Please confirm to start work.`
-                      )}
+                      href={buildWhatsAppUrl(job.customer_phone, readyMsg)}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 transition"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
-                      Send Quote
+                      Bike Ready
                     </a>
-                  )}
-                  <a
-                    href={buildWhatsAppUrl(job.customer_phone, readyMsg)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" />
-                    Bike Ready
-                  </a>
 
-                  {job.status !== "delivered" && (
                     <button
+                      disabled={!job.parts || job.parts.length === 0}
+                      title={
+                        !job.parts || job.parts.length === 0
+                          ? "Issue at least 1 spare part or labour before billing"
+                          : "Generate GST Bill"
+                      }
                       onClick={() => router.push(`/billing?jobCardId=${job.id}`)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#FF4D15] text-white hover:bg-[#E6410E] transition"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#FF4D15] text-white hover:bg-[#E6410E] transition disabled:opacity-45 disabled:cursor-not-allowed"
                     >
                       <Receipt className="w-3.5 h-3.5" />
                       Generate Bill
                     </button>
-                  )}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           );
         })}
@@ -441,6 +508,30 @@ export default function JobCardsPage() {
           </div>
         )}
       </div>
+      )}
+      {jobs.length > 10 && (
+        <div className="flex items-center justify-between mt-4 text-xs">
+          <span className="text-slate-500">
+            Page {page} of {Math.ceil(jobs.length / 10)}
+          </span>
+          <div className="flex gap-2">
+            <button
+              disabled={page <= 1}
+              onClick={() => setPage((p) => p - 1)}
+              className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 disabled:opacity-40"
+            >
+              Prev
+            </button>
+            <button
+              disabled={page >= Math.ceil(jobs.length / 10)}
+              onClick={() => setPage((p) => p + 1)}
+              className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* New Job Card Modal */}
       {newOpen && (
@@ -477,9 +568,14 @@ export default function JobCardsPage() {
                   </label>
                   <input
                     required
+                    maxLength={10}
+                    placeholder="10-digit mobile"
                     value={form.customer_phone}
                     onChange={(e) =>
-                      setForm({ ...form, customer_phone: e.target.value })
+                      setForm({
+                        ...form,
+                        customer_phone: e.target.value.replace(/\D/g, "").slice(0, 10),
+                      })
                     }
                     className="w-full px-3 py-2 rounded-xl border border-slate-200"
                   />
@@ -523,6 +619,7 @@ export default function JobCardsPage() {
                   </label>
                   <input
                     type="number"
+                    min="0"
                     value={form.km_reading}
                     onChange={(e) =>
                       setForm({ ...form, km_reading: e.target.value })
@@ -536,6 +633,7 @@ export default function JobCardsPage() {
                   </label>
                   <input
                     type="number"
+                    min="0"
                     value={form.approx_quote}
                     onChange={(e) =>
                       setForm({ ...form, approx_quote: e.target.value })
@@ -733,6 +831,7 @@ export default function JobCardsPage() {
           </div>
         </div>
       )}
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </AppShell>
   );
 }

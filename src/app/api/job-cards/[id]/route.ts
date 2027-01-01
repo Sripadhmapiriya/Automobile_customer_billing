@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { ensureDatabase, query, queryOne } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 
+const STATUS_ORDER: Record<string, number> = {
+  waiting: 0,
+  in_progress: 1,
+  ready: 2,
+  delivered: 3,
+};
+
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -12,6 +19,25 @@ export async function PATCH(
   await ensureDatabase();
   const { id } = await params;
   const body = await req.json();
+
+  const existing = await queryOne<{ status: string }>(
+    `SELECT status FROM job_cards WHERE id = $1`,
+    [Number(id)]
+  );
+  if (!existing) {
+    return NextResponse.json({ error: "Job card not found" }, { status: 404 });
+  }
+
+  if (body.status) {
+    const curRank = STATUS_ORDER[existing.status] ?? 0;
+    const nextRank = STATUS_ORDER[body.status] ?? 0;
+    if (nextRank < curRank) {
+      return NextResponse.json(
+        { error: `Job status cannot move backwards (${existing.status} → ${body.status})` },
+        { status: 400 }
+      );
+    }
+  }
 
   const updated = await queryOne(
     `UPDATE job_cards
@@ -30,9 +56,6 @@ export async function PATCH(
     ]
   );
 
-  if (!updated) {
-    return NextResponse.json({ error: "Job card not found" }, { status: 404 });
-  }
   return NextResponse.json({ job: updated });
 }
 
@@ -47,6 +70,20 @@ export async function POST(
   await ensureDatabase();
   const { id } = await params;
   const { part_id, qty, mechanic_id, notes } = await req.json();
+
+  const jobRow = await queryOne<{ status: string }>(
+    `SELECT status FROM job_cards WHERE id = $1`,
+    [Number(id)]
+  );
+  if (!jobRow) {
+    return NextResponse.json({ error: "Job card not found" }, { status: 404 });
+  }
+  if (jobRow.status === "delivered") {
+    return NextResponse.json(
+      { error: "Cannot issue parts to a delivered job card" },
+      { status: 400 }
+    );
+  }
 
   if (!part_id || !qty || Number(qty) <= 0) {
     return NextResponse.json({ error: "Part and valid quantity are required" }, { status: 400 });

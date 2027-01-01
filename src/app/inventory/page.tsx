@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Plus, Search, PackagePlus, AlertTriangle, X } from "lucide-react";
+import { Plus, Search, PackagePlus, AlertTriangle, Edit2, Trash2, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { Toast, ToastState } from "@/components/Toast";
 import { formatINR } from "@/lib/format";
 
 interface Part {
@@ -33,7 +34,18 @@ export default function InventoryPage() {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [q, setQ] = useState("");
   const [openAdd, setOpenAdd] = useState(false);
+  const [editPart, setEditPart] = useState<Part | null>(null);
   const [stockInPart, setStockInPart] = useState<Part | null>(null);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [userRole, setUserRole] = useState<"owner" | "staff">("staff");
+  const [loadingParts, setLoadingParts] = useState(true);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [page, setPage] = useState(1);
+
+  const showToast = (message: string) => {
+    setToast({ type: "success", message });
+    setTimeout(() => setToast(null), 3500);
+  };
 
   const [newForm, setNewForm] = useState({
     sku: "",
@@ -55,13 +67,23 @@ export default function InventoryPage() {
   });
 
   const load = (queryText = q) => {
+    setLoadingParts(true);
     fetch(`/api/parts?q=${encodeURIComponent(queryText)}`)
       .then((r) => r.json())
       .then((d) => {
         setParts(d.parts || []);
         setPurchases(d.purchases || []);
+        setLoadingParts(false);
       });
   };
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.user?.role) setUserRole(d.user.role);
+      });
+  }, []);
 
   useEffect(() => {
     load(q);
@@ -70,26 +92,74 @@ export default function InventoryPage() {
 
   const handleAddPart = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg("");
+    if (
+      Number(newForm.buy_price || 0) < 0 ||
+      Number(newForm.sell_price || 0) < 0 ||
+      Number(newForm.stock_qty || 0) < 0 ||
+      Number(newForm.low_stock_threshold || 0) < 0
+    ) {
+      setErrorMsg("Prices, stock, and alert threshold cannot be negative.");
+      return;
+    }
     const res = await fetch("/api/parts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(newForm),
     });
-    if (res.ok) {
-      setOpenAdd(false);
-      setNewForm({
-        sku: "",
-        name: "",
-        category: "Engine Oil",
-        buy_price: "",
-        sell_price: "",
-        gst_rate: "18",
-        stock_qty: "10",
-        low_stock_threshold: "5",
-        is_service: false,
-      });
-      load(q);
+    const data = await res.json();
+    if (!res.ok) {
+      setErrorMsg(data.error || "Failed to add part");
+      return;
     }
+    setOpenAdd(false);
+    showToast(`Added part ${data.part?.sku || newForm.sku.toUpperCase()}`);
+    setNewForm({
+      sku: "",
+      name: "",
+      category: "Engine Oil",
+      buy_price: "",
+      sell_price: "",
+      gst_rate: "18",
+      stock_qty: "10",
+      low_stock_threshold: "5",
+      is_service: false,
+    });
+    load(q);
+  };
+
+  const handleEditPart = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editPart) return;
+    setErrorMsg("");
+    if (
+      Number(editPart.buy_price) < 0 ||
+      Number(editPart.sell_price) < 0 ||
+      Number(editPart.stock_qty) < 0 ||
+      Number(editPart.low_stock_threshold) < 0
+    ) {
+      setErrorMsg("Prices, stock, and alert threshold cannot be negative.");
+      return;
+    }
+    const res = await fetch("/api/parts", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(editPart),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setErrorMsg(data.error || "Failed to update part");
+      return;
+    }
+    setEditPart(null);
+    showToast(`Updated part ${editPart.sku}`);
+    load(q);
+  };
+
+  const handleDeletePart = async (p: Part) => {
+    if (!confirm(`Delete part "${p.name}"?`)) return;
+    const res = await fetch(`/api/parts?id=${p.id}`, { method: "DELETE" });
+    if (res.ok) load(q);
   };
 
   const handleStockIn = async (e: React.FormEvent) => {
@@ -105,6 +175,7 @@ export default function InventoryPage() {
     });
     if (res.ok) {
       setStockInPart(null);
+      showToast(`Stock-In added (+${stockForm.qty})`);
       setStockForm({ qty: "10", supplier_name: "", unit_cost: "", notes: "" });
       load(q);
     }
@@ -161,7 +232,19 @@ export default function InventoryPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {parts.map((p) => {
+              {loadingParts ? (
+                <tr>
+                  <td colSpan={8} className="py-8 text-center text-slate-400">
+                    Loading spare parts...
+                  </td>
+                </tr>
+              ) : parts.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-8 text-center text-slate-400">
+                    No spare parts found.
+                  </td>
+                </tr>
+              ) : parts.slice((page - 1) * 12, page * 12).map((p) => {
                 const isLow = !p.is_service && p.stock_qty <= p.low_stock_threshold;
                 return (
                   <tr key={p.id} className="hover:bg-slate-50">
@@ -200,24 +283,45 @@ export default function InventoryPage() {
                       )}
                     </td>
                     <td className="py-3 text-right">
-                      {!p.is_service && (
+                      <div className="inline-flex items-center gap-1.5">
+                        {!p.is_service && (
+                          <button
+                            data-tour="inv-stockin-btn"
+                            onClick={() => {
+                              setStockInPart(p);
+                              setStockForm({
+                                qty: "10",
+                                supplier_name: "",
+                                unit_cost: String(p.buy_price),
+                                notes: "",
+                              });
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#131722] text-white text-[11px] font-semibold hover:bg-slate-800"
+                          >
+                            <PackagePlus className="w-3 h-3 text-[#FF7A50]" />
+                            Stock-In
+                          </button>
+                        )}
                         <button
-                          data-tour="inv-stockin-btn"
                           onClick={() => {
-                            setStockInPart(p);
-                            setStockForm({
-                              qty: "10",
-                              supplier_name: "",
-                              unit_cost: String(p.buy_price),
-                              notes: "",
-                            });
+                            setErrorMsg("");
+                            setEditPart(p);
                           }}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#131722] text-white text-[11px] font-semibold hover:bg-slate-800"
+                          className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"
+                          title="Edit"
                         >
-                          <PackagePlus className="w-3 h-3 text-[#FF7A50]" />
-                          Stock-In
+                          <Edit2 className="w-3.5 h-3.5" />
                         </button>
-                      )}
+                        {userRole === "owner" && (
+                          <button
+                            onClick={() => handleDeletePart(p)}
+                            className="p-1.5 rounded-lg hover:bg-rose-50 text-rose-600"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -225,6 +329,29 @@ export default function InventoryPage() {
             </tbody>
           </table>
         </div>
+        {parts.length > 12 && (
+          <div className="flex items-center justify-between mt-4 text-xs">
+            <span className="text-slate-500">
+              Page {page} of {Math.ceil(parts.length / 12)}
+            </span>
+            <div className="flex gap-2">
+              <button
+                disabled={page <= 1}
+                onClick={() => setPage((p) => p - 1)}
+                className="px-3 py-1.5 rounded-xl bg-slate-100 disabled:opacity-40"
+              >
+                Prev
+              </button>
+              <button
+                disabled={page >= Math.ceil(parts.length / 12)}
+                onClick={() => setPage((p) => p + 1)}
+                className="px-3 py-1.5 rounded-xl bg-slate-100 disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Recent Stock-In Purchases */}
@@ -425,6 +552,7 @@ export default function InventoryPage() {
                 </div>
               )}
 
+              {errorMsg && <p className="text-rose-600 font-semibold">{errorMsg}</p>}
               <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
@@ -438,6 +566,110 @@ export default function InventoryPage() {
                   className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white"
                 >
                   Save Item
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Part Modal */}
+      {editPart && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-[#141824]">Edit Part</h3>
+              <button
+                onClick={() => setEditPart(null)}
+                className="p-1.5 rounded-xl hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleEditPart} className="space-y-3 text-xs">
+              <input
+                required
+                value={editPart.name}
+                onChange={(e) => setEditPart({ ...editPart, name: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200"
+              />
+              <div className="grid grid-cols-3 gap-2">
+                <input
+                  type="number"
+                  min="0"
+                  placeholder="Buy ₹"
+                  value={editPart.buy_price}
+                  onChange={(e) =>
+                    setEditPart({ ...editPart, buy_price: Number(e.target.value) })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                />
+                <input
+                  type="number"
+                  min="0"
+                  required
+                  placeholder="Sell ₹"
+                  value={editPart.sell_price}
+                  onChange={(e) =>
+                    setEditPart({ ...editPart, sell_price: Number(e.target.value) })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                />
+                <select
+                  value={editPart.gst_rate}
+                  onChange={(e) =>
+                    setEditPart({ ...editPart, gst_rate: Number(e.target.value) })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                >
+                  <option value="0">0%</option>
+                  <option value="5">5%</option>
+                  <option value="12">12%</option>
+                  <option value="18">18%</option>
+                  <option value="28">28%</option>
+                </select>
+              </div>
+              {!editPart.is_service && (
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Stock"
+                    value={editPart.stock_qty}
+                    onChange={(e) =>
+                      setEditPart({ ...editPart, stock_qty: Number(e.target.value) })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Low Alert"
+                    value={editPart.low_stock_threshold}
+                    onChange={(e) =>
+                      setEditPart({
+                        ...editPart,
+                        low_stock_threshold: Number(e.target.value),
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                  />
+                </div>
+              )}
+              {errorMsg && <p className="text-rose-600 font-semibold">{errorMsg}</p>}
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditPart(null)}
+                  className="px-4 py-2 rounded-xl font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white"
+                >
+                  Save Changes
                 </button>
               </div>
             </form>
@@ -524,6 +756,7 @@ export default function InventoryPage() {
           </div>
         </div>
       )}
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </AppShell>
   );
 }

@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Plus, Users, Wrench, Package, X } from "lucide-react";
+import { Plus, Users, Wrench, Package, Edit2, Trash2, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { formatINR } from "@/lib/format";
+import { isValidPhone } from "@/lib/validation";
 
 interface Mechanic {
   id: number;
@@ -33,14 +34,28 @@ export default function MechanicsPage() {
   const [partsLog, setPartsLog] = useState<PartLog[]>([]);
   const [filterMech, setFilterMech] = useState("all");
   const [openAdd, setOpenAdd] = useState(false);
+  const [editMech, setEditMech] = useState<Mechanic | null>(null);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [loadingMech, setLoadingMech] = useState(true);
+  const [userRole, setUserRole] = useState<"owner" | "staff">("staff");
   const [form, setForm] = useState({ name: "", phone: "", specialty: "" });
 
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.user?.role) setUserRole(d.user.role);
+      });
+  }, []);
+
   const load = (mechId = filterMech) => {
+    setLoadingMech(true);
     fetch(`/api/mechanics?mechanicId=${mechId}`)
       .then((r) => r.json())
       .then((d) => {
         setMechanics(d.mechanics || []);
         setPartsLog(d.partsLog || []);
+        setLoadingMech(false);
       });
   };
 
@@ -51,16 +66,49 @@ export default function MechanicsPage() {
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg("");
+    if (form.phone && !isValidPhone(form.phone)) {
+      setErrorMsg("Phone number must be exactly 10 digits.");
+      return;
+    }
     const res = await fetch("/api/mechanics", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(form),
     });
+    const data = await res.json();
+    if (!res.ok) {
+      setErrorMsg(data.error || "Could not add mechanic");
+      return;
+    }
+    setOpenAdd(false);
+    setForm({ name: "", phone: "", specialty: "" });
+    load(filterMech);
+  };
+
+  const handleEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editMech) return;
+    setErrorMsg("");
+    if (editMech.phone && !isValidPhone(editMech.phone)) {
+      setErrorMsg("Phone number must be exactly 10 digits.");
+      return;
+    }
+    const res = await fetch("/api/mechanics", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(editMech),
+    });
     if (res.ok) {
-      setOpenAdd(false);
-      setForm({ name: "", phone: "", specialty: "" });
+      setEditMech(null);
       load(filterMech);
     }
+  };
+
+  const handleDelete = async (m: Mechanic) => {
+    if (!confirm(`Delete mechanic "${m.name}"?`)) return;
+    const res = await fetch(`/api/mechanics?id=${m.id}`, { method: "DELETE" });
+    if (res.ok) load(filterMech);
   };
 
   return (
@@ -114,6 +162,30 @@ export default function MechanicsPage() {
                     {m.specialty || "General Service"}
                   </div>
                 </div>
+              </div>
+              <div
+                className="flex items-center gap-1"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  onClick={() => {
+                    setErrorMsg("");
+                    setEditMech(m);
+                  }}
+                  className="p-1.5 rounded-lg hover:bg-slate-200/30"
+                  title="Edit Mechanic"
+                >
+                  <Edit2 className="w-3.5 h-3.5" />
+                </button>
+                {userRole === "owner" && (
+                  <button
+                    onClick={() => handleDelete(m)}
+                    className="p-1.5 rounded-lg hover:bg-rose-500/20 text-rose-500"
+                    title="Delete Mechanic"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -189,7 +261,13 @@ export default function MechanicsPage() {
                   </td>
                 </tr>
               ))}
-              {partsLog.length === 0 && (
+              {loadingMech ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-slate-400">
+                    Loading parts log...
+                  </td>
+                </tr>
+              ) : partsLog.length === 0 && (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-slate-400">
                     No spare parts issued yet.
@@ -228,11 +306,17 @@ export default function MechanicsPage() {
               </div>
               <div>
                 <label className="font-semibold text-slate-600 block mb-1">
-                  Phone Number
+                  10-Digit Phone Number
                 </label>
                 <input
+                  maxLength={10}
                   value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      phone: e.target.value.replace(/\D/g, "").slice(0, 10),
+                    })
+                  }
                   className="w-full px-3 py-2 rounded-xl border border-slate-200"
                 />
               </div>
@@ -247,6 +331,7 @@ export default function MechanicsPage() {
                   className="w-full px-3 py-2 rounded-xl border border-slate-200"
                 />
               </div>
+              {errorMsg && <p className="text-rose-600 font-semibold">{errorMsg}</p>}
               <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
@@ -260,6 +345,67 @@ export default function MechanicsPage() {
                   className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white"
                 >
                   Save Mechanic
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Mechanic Modal */}
+      {editMech && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-[#141824]">Edit Mechanic</h3>
+              <button
+                onClick={() => setEditMech(null)}
+                className="p-1.5 rounded-xl hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleEdit} className="space-y-3 text-xs">
+              <input
+                required
+                value={editMech.name}
+                onChange={(e) => setEditMech({ ...editMech, name: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200"
+              />
+              <input
+                maxLength={10}
+                placeholder="10-digit Phone"
+                value={editMech.phone}
+                onChange={(e) =>
+                  setEditMech({
+                    ...editMech,
+                    phone: e.target.value.replace(/\D/g, "").slice(0, 10),
+                  })
+                }
+                className="w-full px-3 py-2 rounded-xl border border-slate-200"
+              />
+              <input
+                placeholder="Specialty"
+                value={editMech.specialty}
+                onChange={(e) =>
+                  setEditMech({ ...editMech, specialty: e.target.value })
+                }
+                className="w-full px-3 py-2 rounded-xl border border-slate-200"
+              />
+              {errorMsg && <p className="text-rose-600 font-semibold">{errorMsg}</p>}
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditMech(null)}
+                  className="px-4 py-2 rounded-xl font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white"
+                >
+                  Save Changes
                 </button>
               </div>
             </form>

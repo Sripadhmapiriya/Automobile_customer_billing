@@ -2,9 +2,19 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Search, MessageCircle, CalendarClock, Receipt } from "lucide-react";
+import {
+  Search,
+  MessageCircle,
+  CalendarClock,
+  Receipt,
+  Wallet,
+  Edit2,
+  Trash2,
+  X,
+} from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { buildWhatsAppUrl, formatINR } from "@/lib/format";
+import { isValidPhone, isValidVehicleNo } from "@/lib/validation";
 
 interface Customer {
   id: number;
@@ -14,6 +24,20 @@ interface Customer {
   vehicle_model: string;
   visits_count: number;
   total_spent: number;
+  due_balance: number;
+}
+
+interface DueBill {
+  id: number;
+  bill_no: string;
+  customer_name: string;
+  customer_phone: string;
+  vehicle_no: string;
+  grand_total: number;
+  paid_amount: number;
+  balance_amount: number;
+  status: string;
+  created_at: string;
 }
 
 interface DueReminder {
@@ -33,48 +57,187 @@ interface BillHistory {
   customer_name: string;
   vehicle_no: string;
   grand_total: number;
+  balance_amount: number;
   payment_mode: string;
+  status: string;
   created_at: string;
 }
 
 export default function CustomersPage() {
   const [q, setQ] = useState("");
+  const [searching, setSearching] = useState(true);
+  const [custPage, setCustPage] = useState(1);
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [dueBills, setDueBills] = useState<DueBill[]>([]);
   const [dueReminders, setDueReminders] = useState<DueReminder[]>([]);
   const [history, setHistory] = useState<BillHistory[]>([]);
+  const [userRole, setUserRole] = useState<"owner" | "staff">("staff");
 
-  useEffect(() => {
-    fetch(`/api/customers?q=${encodeURIComponent(q)}`)
+  const [collectTarget, setCollectTarget] = useState<DueBill | null>(null);
+  const [collectAmt, setCollectAmt] = useState("");
+  const [collectMode, setCollectMode] = useState<"cash" | "upi" | "card">("cash");
+  const [collectNotes, setCollectNotes] = useState("");
+
+  const [editCust, setEditCust] = useState<Customer | null>(null);
+  const [custError, setCustError] = useState("");
+
+  const reloadData = (queryText = q, signal?: AbortSignal) => {
+    setSearching(true);
+    fetch(`/api/customers?q=${encodeURIComponent(queryText)}`, { signal })
       .then((r) => r.json())
       .then((d) => {
         setCustomers(d.customers || []);
+        setDueBills(d.dueBills || []);
         setDueReminders(d.dueReminders || []);
         setHistory(d.history || []);
+        setSearching(false);
+      })
+      .catch((err) => {
+        if (err.name !== "AbortError") setSearching(false);
       });
+  };
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.user?.role) setUserRole(d.user.role);
+      });
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    reloadData(q, controller.signal);
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
+
+  const handleCollect = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!collectTarget) return;
+    setCustError("");
+    const res = await fetch(`/api/bills/${collectTarget.id}/collect`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        amount: Number(collectAmt),
+        payment_mode: collectMode,
+        notes: collectNotes,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setCustError(data.error || "Failed to collect payment");
+      return;
+    }
+    setCollectTarget(null);
+    setCollectAmt("");
+    setCollectNotes("");
+    reloadData(q);
+  };
+
+  const handleSaveCustomer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editCust) return;
+    if (!isValidPhone(editCust.phone)) {
+      setCustError("Mobile number must be exactly 10 digits");
+      return;
+    }
+    if (!isValidVehicleNo(editCust.vehicle_no)) {
+      setCustError("Invalid vehicle number format");
+      return;
+    }
+    setCustError("");
+    const res = await fetch("/api/customers", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(editCust),
+    });
+    if (res.ok) {
+      setEditCust(null);
+      reloadData(q);
+    }
+  };
+
+  const handleDeleteCustomer = async (c: Customer) => {
+    if (!confirm(`Delete customer ${c.name} (${c.vehicle_no})?`)) return;
+    const res = await fetch(`/api/customers?id=${c.id}`, { method: "DELETE" });
+    if (res.ok) reloadData(q);
+  };
 
   return (
     <AppShell>
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-[#141824]">
-          Customers, <span className="text-[#FF4D15]">History &amp; Due</span>
+          Customers, <span className="text-[#FF4D15]">Dues &amp; History</span>
         </h1>
         <p className="text-xs text-slate-500 mt-0.5">
-          Search any vehicle number or mobile number for complete service history and upcoming service reminders.
+          Search any vehicle or mobile number for service history, collect pending dues, and send WhatsApp reminders.
         </p>
       </div>
 
       {/* Search */}
-      <div data-tour="cust-search" className="relative max-w-md mb-6">
-        <Search className="w-4 h-4 text-[#FF4D15] absolute left-3.5 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search Vehicle No (TN09...) or Mobile No..."
-          className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-[#FF4D15] text-xs focus:outline-none"
-        />
+      <div className="relative max-w-md mb-6 flex items-center gap-3">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-[#FF4D15] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search Vehicle No (TN09...) or Mobile No..."
+            className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-[#FF4D15] text-xs focus:outline-none"
+          />
+        </div>
+        {searching && (
+          <span className="text-xs font-semibold text-slate-400">Searching...</span>
+        )}
       </div>
+
+      {/* Pending Due Bills */}
+      {dueBills.length > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-3xl p-5 mb-6">
+          <div className="flex items-center gap-2 mb-3">
+            <Wallet className="w-4 h-4 text-[#FF4D15]" />
+            <h2 className="text-sm font-bold text-[#141824]">
+              Pending Due / Part-Payment Bills ({dueBills.length})
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            {dueBills.map((db) => (
+              <div
+                key={db.id}
+                className="bg-white rounded-2xl p-3.5 border border-amber-200/80 flex items-center justify-between gap-3"
+              >
+                <div>
+                  <div className="font-bold text-[#141824]">
+                    {db.bill_no} · {db.customer_name}
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    {db.vehicle_no || db.customer_phone} · Total{" "}
+                    {formatINR(db.grand_total)} · Paid{" "}
+                    {formatINR(db.paid_amount)}
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="font-extrabold text-rose-600">
+                    Due {formatINR(db.balance_amount)}
+                  </div>
+                  <button
+                    onClick={() => {
+                      setCustError("");
+                      setCollectTarget(db);
+                      setCollectAmt(String(db.balance_amount));
+                    }}
+                    className="mt-1 px-3 py-1 rounded-xl bg-[#FF4D15] text-white text-[11px] font-semibold hover:bg-[#E6410E]"
+                  >
+                    Collect Payment
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Matching Bill History when searching */}
       {q.trim() && (
@@ -95,7 +258,7 @@ export default function CustomersPage() {
                     {b.customer_name})
                     <div className="text-[11px] text-slate-400">
                       {new Date(b.created_at).toLocaleDateString("en-IN")} ·{" "}
-                      {b.payment_mode.toUpperCase()}
+                      {b.payment_mode.toUpperCase()} · {b.status.toUpperCase()}
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
@@ -132,11 +295,25 @@ export default function CustomersPage() {
                   <th className="py-2 pr-3">Vehicle No</th>
                   <th className="py-2 pr-3">Customer</th>
                   <th className="py-2 pr-3">Visits</th>
-                  <th className="py-2 text-right">Total Billed</th>
+                  <th className="py-2 pr-3 text-right">Billed</th>
+                  <th className="py-2 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {customers.map((c) => (
+                {searching && customers.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-slate-400">
+                      Loading customers...
+                    </td>
+                  </tr>
+                ) : customers.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-slate-400">
+                      No customers found.
+                    </td>
+                  </tr>
+                ) : (
+                  customers.slice((custPage - 1) * 12, custPage * 12).map((c) => (
                   <tr key={c.id} className="hover:bg-slate-50">
                     <td className="py-3 pr-3">
                       <div className="font-bold text-[#141824]">{c.vehicle_no}</div>
@@ -149,14 +326,68 @@ export default function CustomersPage() {
                       <div className="text-[11px] text-slate-500">{c.phone}</div>
                     </td>
                     <td className="py-3 pr-3 font-semibold">{c.visits_count}</td>
-                    <td className="py-3 text-right font-bold text-[#141824]">
-                      {formatINR(c.total_spent)}
+                    <td className="py-3 pr-3 text-right">
+                      <div className="font-bold text-[#141824]">
+                        {formatINR(c.total_spent)}
+                      </div>
+                      {Number(c.due_balance) > 0 && (
+                        <div className="text-[10px] font-bold text-rose-600">
+                          Due {formatINR(c.due_balance)}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-3 text-right">
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          onClick={() => {
+                            setCustError("");
+                            setEditCust(c);
+                          }}
+                          className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"
+                          title="Edit Customer"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        {userRole === "owner" && (
+                          <button
+                            onClick={() => handleDeleteCustomer(c)}
+                            className="p-1.5 rounded-lg hover:bg-rose-50 text-rose-600"
+                            title="Delete Customer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
-                ))}
+                ))
+                )}
               </tbody>
             </table>
           </div>
+          {customers.length > 12 && (
+            <div className="flex items-center justify-between mt-4 text-xs">
+              <span className="text-slate-500">
+                Page {custPage} of {Math.ceil(customers.length / 12)}
+              </span>
+              <div className="flex gap-2">
+                <button
+                  disabled={custPage <= 1}
+                  onClick={() => setCustPage((p) => p - 1)}
+                  className="px-3 py-1.5 rounded-xl bg-slate-100 disabled:opacity-40"
+                >
+                  Prev
+                </button>
+                <button
+                  disabled={custPage >= Math.ceil(customers.length / 12)}
+                  onClick={() => setCustPage((p) => p + 1)}
+                  className="px-3 py-1.5 rounded-xl bg-slate-100 disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Due for Service Reminders */}
@@ -203,6 +434,161 @@ export default function CustomersPage() {
           </div>
         </div>
       </div>
+
+      {/* Collect Due Payment Modal */}
+      {collectTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <h3 className="text-base font-bold text-[#141824]">
+                  Collect Due Payment
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {collectTarget.bill_no} · {collectTarget.customer_name} (Balance:{" "}
+                  {formatINR(collectTarget.balance_amount)})
+                </p>
+              </div>
+              <button
+                onClick={() => setCollectTarget(null)}
+                className="p-1.5 rounded-xl hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCollect} className="space-y-3 text-xs">
+              <div>
+                <label className="font-semibold text-slate-600 block mb-1">
+                  Amount Received (₹) *
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="1"
+                  max={collectTarget.balance_amount}
+                  required
+                  value={collectAmt}
+                  onChange={(e) => setCollectAmt(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {(["cash", "upi", "card"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setCollectMode(m)}
+                    className={`py-2 rounded-xl font-bold uppercase ${
+                      collectMode === m
+                        ? "bg-[#FF4D15] text-white"
+                        : "bg-slate-100 text-slate-700"
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+              <input
+                placeholder="Notes (optional)"
+                value={collectNotes}
+                onChange={(e) => setCollectNotes(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200"
+              />
+              {custError && <p className="text-rose-600 font-semibold">{custError}</p>}
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCollectTarget(null)}
+                  className="px-4 py-2 rounded-xl font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white"
+                >
+                  Record Payment
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Customer Modal */}
+      {editCust && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-base font-bold text-[#141824]">Edit Customer</h3>
+              <button
+                onClick={() => setEditCust(null)}
+                className="p-1.5 rounded-xl hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveCustomer} className="space-y-3 text-xs">
+              <input
+                required
+                placeholder="Name"
+                value={editCust.name}
+                onChange={(e) => setEditCust({ ...editCust, name: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200"
+              />
+              <input
+                required
+                maxLength={10}
+                placeholder="10-digit Mobile"
+                value={editCust.phone}
+                onChange={(e) =>
+                  setEditCust({
+                    ...editCust,
+                    phone: e.target.value.replace(/\D/g, "").slice(0, 10),
+                  })
+                }
+                className="w-full px-3 py-2 rounded-xl border border-slate-200"
+              />
+              <input
+                required
+                placeholder="Vehicle No"
+                value={editCust.vehicle_no}
+                onChange={(e) =>
+                  setEditCust({
+                    ...editCust,
+                    vehicle_no: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""),
+                  })
+                }
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 uppercase"
+              />
+              <input
+                placeholder="Vehicle Model"
+                value={editCust.vehicle_model}
+                onChange={(e) =>
+                  setEditCust({ ...editCust, vehicle_model: e.target.value })
+                }
+                className="w-full px-3 py-2 rounded-xl border border-slate-200"
+              />
+              {custError && <p className="text-rose-600 font-semibold">{custError}</p>}
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditCust(null)}
+                  className="px-4 py-2 rounded-xl font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }

@@ -68,33 +68,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       // ignore storage errors
     }
 
-    fetch("/api/auth/me")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!active) return;
-        if (!data?.user) {
-          sessionStorage.removeItem("motokraft_user");
-          router.replace("/login");
-          return;
-        }
-        sessionStorage.setItem("motokraft_user", JSON.stringify(data.user));
-        setUser(data.user);
-        setLoading(false);
-        if (
-          sessionStorage.getItem(TOUR_STORAGE_KEY) !== null ||
-          !localStorage.getItem(TOUR_DONE_KEY)
-        ) {
-          setTourOpen(true);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          sessionStorage.removeItem("motokraft_user");
-          router.replace("/login");
-        }
-      });
+    const checkAuth = () => {
+      fetch("/api/auth/me", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!active) return;
+          if (!data?.user) {
+            sessionStorage.removeItem("motokraft_user");
+            router.replace("/login");
+            return;
+          }
+          sessionStorage.setItem("motokraft_user", JSON.stringify(data.user));
+          setUser(data.user);
+          setLoading(false);
+          if (
+            sessionStorage.getItem(TOUR_STORAGE_KEY) !== null ||
+            !localStorage.getItem(TOUR_DONE_KEY)
+          ) {
+            setTourOpen(true);
+          }
+        })
+        .catch(() => {
+          if (active) {
+            sessionStorage.removeItem("motokraft_user");
+            router.replace("/login");
+          }
+        });
+    };
+
+    checkAuth();
+    window.addEventListener("pageshow", checkAuth);
     return () => {
       active = false;
+      window.removeEventListener("pageshow", checkAuth);
     };
   }, [router]);
 
@@ -116,6 +122,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     (item) => !item.ownerOnly || user?.role === "owner"
   );
 
+  const isOwnerOnlyRoute =
+    pathname.startsWith("/expenses") || pathname.startsWith("/settings");
+  const isBlockedForStaff = user?.role !== "owner" && isOwnerOnlyRoute;
+
   const initials =
     user?.name
       .split(" ")
@@ -125,9 +135,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       .toUpperCase() || "MK";
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-[#131722] text-white rounded-[24px] p-4 shadow-xl">
+    <div className="flex flex-col h-full max-h-screen bg-[#131722] text-white rounded-[24px] p-4 shadow-xl overflow-y-auto [scrollbar-width:thin]">
       {/* Brand */}
-      <div className="px-2 pt-1 pb-5 border-b border-white/10 flex items-center justify-between">
+      <div className="px-2 pt-1 pb-4 border-b border-white/10 flex items-center justify-between shrink-0">
         <MotokraftLogo size={36} lightText />
         <button
           onClick={() => setMobileOpen(false)}
@@ -139,7 +149,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Nav Links */}
-      <nav className="flex-1 overflow-y-auto py-4 space-y-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <nav className="flex-1 min-h-0 overflow-y-auto py-3 space-y-1">
         {visibleNav.map((item) => {
           const active =
             item.href === "/"
@@ -251,10 +261,53 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <main
           key={pathname}
-          className="flex-1 p-4 md:p-6 max-w-[1440px] w-full mx-auto animate-page-enter"
+          className="flex-1 p-4 pb-24 md:p-6 lg:pb-6 max-w-[1440px] w-full mx-auto animate-page-enter"
         >
-          {children}
+          {isBlockedForStaff ? (
+            <div className="max-w-md mx-auto mt-16 bg-white rounded-3xl p-8 border border-slate-200 text-center shadow-sm">
+              <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3 font-bold text-lg">
+                !
+              </div>
+              <h2 className="text-lg font-bold text-[#141824]">Not Permitted</h2>
+              <p className="text-xs text-slate-500 mt-1.5">
+                Only the Shop Owner can access Expenses, Day Close, and Shop Settings.
+              </p>
+              <Link
+                href="/"
+                className="inline-block mt-5 px-5 py-2.5 rounded-xl bg-[#FF4D15] text-white text-xs font-semibold"
+              >
+                Back to Dashboard
+              </Link>
+            </div>
+          ) : (
+            children
+          )}
         </main>
+
+        {/* Mobile Bottom Quick-Nav Bar */}
+        <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#131722]/95 backdrop-blur-md border-t border-white/10 px-2 py-1.5 grid grid-cols-4 gap-1 no-print">
+          {[
+            { label: "Home", href: "/", icon: <LayoutDashboard className="w-4 h-4" /> },
+            { label: "Billing", href: "/billing", icon: <Receipt className="w-4 h-4" /> },
+            { label: "Jobs", href: "/job-cards", icon: <Wrench className="w-4 h-4" /> },
+            { label: "Stock", href: "/inventory", icon: <Package className="w-4 h-4" /> },
+          ].map((tab) => {
+            const active =
+              tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
+            return (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition ${
+                  active ? "text-[#FF4D15] bg-white/10" : "text-slate-300"
+                }`}
+              >
+                {tab.icon}
+                <span className="mt-0.5">{tab.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
       </div>
 
       <TourGuide open={tourOpen} onClose={() => setTourOpen(false)} />

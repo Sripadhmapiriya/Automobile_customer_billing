@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ensureDatabase, query, queryOne } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import {
+  isValidPhone,
+  isValidVehicleNo,
+  normalizePhone,
+  normalizeVehicleNo,
+} from "@/lib/validation";
 
 export async function GET(req: NextRequest) {
   const user = await getSession();
@@ -73,16 +79,40 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const cleanVehicle = String(vehicle_no).toUpperCase().replace(/\s+/g, "");
+  if (!isValidPhone(customer_phone)) {
+    return NextResponse.json(
+      { error: "Mobile number must be exactly 10 digits" },
+      { status: 400 }
+    );
+  }
 
-  // Upsert customer
+  if (!isValidVehicleNo(vehicle_no)) {
+    return NextResponse.json(
+      { error: "Invalid vehicle number format (e.g. TN09CD4521)" },
+      { status: 400 }
+    );
+  }
+
+  const km = Number(km_reading || 0);
+  const quote = Number(approx_quote || 0);
+  if (km < 0 || quote < 0) {
+    return NextResponse.json(
+      { error: "KM reading and approximate quote cannot be negative" },
+      { status: 400 }
+    );
+  }
+
+  const cleanPhone = normalizePhone(customer_phone);
+  const cleanVehicle = normalizeVehicleNo(vehicle_no);
+
   const customer = await queryOne<{ id: number }>(
     `INSERT INTO customers (name, phone, vehicle_no, vehicle_model)
      VALUES ($1, $2, $3, $4)
      ON CONFLICT (vehicle_no)
-     DO UPDATE SET name = EXCLUDED.name, phone = EXCLUDED.phone, vehicle_model = COALESCE(NULLIF(EXCLUDED.vehicle_model, ''), customers.vehicle_model)
+     DO UPDATE SET name = EXCLUDED.name, phone = EXCLUDED.phone,
+       vehicle_model = COALESCE(NULLIF(EXCLUDED.vehicle_model, ''), customers.vehicle_model)
      RETURNING id`,
-    [customer_name.trim(), customer_phone.trim(), cleanVehicle, vehicle_model || ""]
+    [String(customer_name).trim(), cleanPhone, cleanVehicle, vehicle_model || ""]
   );
 
   const countRow = await queryOne<{ next_num: number }>(
@@ -91,7 +121,6 @@ export async function POST(req: NextRequest) {
   const jobNo = `MK-JC-${countRow?.next_num || 1001}`;
 
   const days = Number(next_service_days || 90);
-  const km = Number(km_reading || 0);
 
   const created = await queryOne(
     `INSERT INTO job_cards (
@@ -104,14 +133,14 @@ export async function POST(req: NextRequest) {
     [
       jobNo,
       customer?.id || null,
-      customer_name.trim(),
-      customer_phone.trim(),
+      String(customer_name).trim(),
+      cleanPhone,
       cleanVehicle,
       vehicle_model || "",
       km,
       body_damage || "",
-      complaint.trim(),
-      Number(approx_quote || 0),
+      String(complaint).trim(),
+      quote,
       assigned_mechanic_id ? Number(assigned_mechanic_id) : null,
       days,
       km > 0 ? km + 3000 : 0,

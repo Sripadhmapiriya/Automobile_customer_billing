@@ -125,26 +125,27 @@ export async function seedIfEmpty(pool: Pool): Promise<void> {
     ]
   );
 
-  // 8. Sample Bills across the last 7 days so the dashboard chart is alive
+  // 8. Sample Bills across the last 7 days so the dashboard chart & Top Used Parts are accurate
   const sampleBills = [
-    { no: "MK-2027-0001", daysAgo: 5, name: "Vignesh K", phone: "98413 88990", veh: "TN01GH3304", model: "Bajaj Pulsar NS200", mode: "upi", sub: 1020, gst: 183.6, disc: 0, total: 1203.6, jc: jc4 },
-    { no: "MK-2027-0002", daysAgo: 4, name: "Karthikeyan M", phone: "98409 11220", veh: "TN22XY9012", model: "TVS Apache RTR 160", mode: "cash", sub: 1800, gst: 384, disc: 50, total: 2134, jc: null },
-    { no: "MK-2027-0003", daysAgo: 2, name: "Manoj Kumar", phone: "98405 77881", veh: "TN09KL5567", model: "Suzuki Access 125", mode: "card", sub: 950, gst: 171, disc: 0, total: 1121, jc: null },
-    { no: "MK-2027-0004", daysAgo: 1, name: "Prakash S", phone: "98407 33441", veh: "TN07MN2234", model: "Honda Shine", mode: "upi", sub: 1450, gst: 261, disc: 0, total: 1711, jc: null },
-    { no: "MK-2027-0005", daysAgo: 0, name: "Walk-in Customer", phone: "98400 99887", veh: "TN09ZZ1001", model: "Hero Splendor+", mode: "cash", sub: 420, gst: 75.6, disc: 0, total: 495.6, jc: null },
+    { no: "MK-2027-0001", daysAgo: 5, name: "Vignesh K", phone: "9841388990", veh: "TN01GH3304", model: "Bajaj Pulsar NS200", mode: "upi", sub: 870, gst: 156.6, disc: 0, total: 1026.6, jc: jc4, partIdx: 12 },
+    { no: "MK-2027-0002", daysAgo: 4, name: "Karthikeyan M", phone: "9840911220", veh: "TN22XY9012", model: "TVS Apache RTR 160", mode: "cash", sub: 1350, gst: 378, disc: 50, total: 1678, jc: null, partIdx: 4 },
+    { no: "MK-2027-0003", daysAgo: 2, name: "Manoj Kumar", phone: "9840577881", veh: "TN09KL5567", model: "Suzuki Access 125", mode: "card", sub: 350, gst: 98, disc: 0, total: 448, jc: null, partIdx: 2 },
+    { no: "MK-2027-0004", daysAgo: 1, name: "Prakash S", phone: "9840733441", veh: "TN07MN2234", model: "Honda Shine", mode: "upi", sub: 450, gst: 81, disc: 0, total: 531, jc: null, partIdx: 12 },
+    { no: "MK-2027-0005", daysAgo: 0, name: "Walk-in Customer", phone: "9840099887", veh: "TN09ZZ1001", model: "Hero Splendor+", mode: "cash", sub: 420, gst: 75.6, disc: 0, total: 495.6, jc: null, partIdx: 0 },
   ];
 
   for (const b of sampleBills) {
+    const p = parts[b.partIdx] || parts[0];
     const billRes = await pool.query(
-      `INSERT INTO bills (bill_no, job_card_id, customer_name, customer_phone, vehicle_no, vehicle_model, is_gst, subtotal, gst_total, discount_amount, grand_total, payment_mode, status, created_by, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, true, $7, $8, $9, $10, $11, 'paid', 'Priya (Billing)', NOW() - ($12 || ' days')::interval)
+      `INSERT INTO bills (bill_no, job_card_id, customer_name, customer_phone, vehicle_no, vehicle_model, is_gst, subtotal, gst_total, discount_amount, grand_total, paid_amount, balance_amount, payment_mode, status, created_by, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, true, $7, $8, $9, $10, $10, 0, $11, 'paid', 'Priya (Billing)', NOW() - ($12 || ' days')::interval)
        RETURNING id;`,
       [b.no, b.jc, b.name, b.phone, b.veh, b.model, b.sub, b.gst, b.disc, b.total, b.mode, b.daysAgo]
     );
     await pool.query(
       `INSERT INTO bill_items (bill_id, part_id, item_name, qty, unit_price, gst_rate, gst_amount, line_total, mechanic_id, mechanic_name)
-       VALUES ($1, $2, $3, 1, $4, 18, $5, $6, $7, $8)`,
-      [billRes.rows[0].id, parts[0].id, parts[0].name, b.sub, b.gst, b.total, m1.id, m1.name]
+       VALUES ($1, $2, $3, 1, $4, $5, $6, $7, $8, $9)`,
+      [billRes.rows[0].id, p.id, p.name, b.sub, p.gst_rate, b.gst, b.total, m1.id, m1.name]
     );
   }
 

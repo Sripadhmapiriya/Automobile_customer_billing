@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ensureDatabase, query, queryOne } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { isValidPhone, normalizePhone } from "@/lib/validation";
 
 export async function GET(req: NextRequest) {
   const user = await getSession();
@@ -56,16 +57,49 @@ export async function POST(req: NextRequest) {
   await ensureDatabase();
   const { name, phone, specialty } = await req.json();
 
-  if (!name) {
+  if (!name || !String(name).trim()) {
     return NextResponse.json({ error: "Mechanic name is required" }, { status: 400 });
+  }
+  if (phone && !isValidPhone(phone)) {
+    return NextResponse.json({ error: "Phone number must be exactly 10 digits" }, { status: 400 });
   }
 
   const created = await queryOne(
     `INSERT INTO mechanics (name, phone, specialty) VALUES ($1, $2, $3) RETURNING *`,
-    [name.trim(), phone || "", specialty || "General Service"]
+    [String(name).trim(), phone ? normalizePhone(phone) : "", specialty || "General Service"]
   );
 
   return NextResponse.json({ mechanic: created }, { status: 201 });
+}
+
+export async function PUT(req: NextRequest) {
+  const user = await getSession();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  await ensureDatabase();
+  const { id, name, phone, specialty, active } = await req.json();
+  if (!id || !name || !String(name).trim()) {
+    return NextResponse.json({ error: "Mechanic ID and name are required" }, { status: 400 });
+  }
+  if (phone && !isValidPhone(phone)) {
+    return NextResponse.json({ error: "Phone number must be exactly 10 digits" }, { status: 400 });
+  }
+
+  const updated = await queryOne(
+    `UPDATE mechanics
+     SET name = $1, phone = $2, specialty = $3, active = COALESCE($4, active)
+     WHERE id = $5
+     RETURNING *`,
+    [
+      String(name).trim(),
+      phone ? normalizePhone(phone) : "",
+      specialty || "General Service",
+      active !== undefined ? Boolean(active) : null,
+      Number(id),
+    ]
+  );
+
+  return NextResponse.json({ mechanic: updated });
 }
 
 export async function PATCH(req: NextRequest) {
@@ -79,4 +113,19 @@ export async function PATCH(req: NextRequest) {
     [Boolean(active), Number(id)]
   );
   return NextResponse.json({ mechanic: updated });
+}
+
+export async function DELETE(req: NextRequest) {
+  const user = await getSession();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (user.role !== "owner") {
+    return NextResponse.json({ error: "Not permitted: Owner access required" }, { status: 403 });
+  }
+
+  await ensureDatabase();
+  const id = req.nextUrl.searchParams.get("id");
+  if (!id) return NextResponse.json({ error: "Mechanic ID required" }, { status: 400 });
+
+  await query(`DELETE FROM mechanics WHERE id = $1`, [Number(id)]);
+  return NextResponse.json({ ok: true });
 }

@@ -47,28 +47,103 @@ export async function POST(req: NextRequest) {
   const body = await req.json();
   const { sku, name, category, buy_price, sell_price, gst_rate, stock_qty, low_stock_threshold, is_service } = body;
 
-  if (!sku || !name) {
+  if (!sku || !String(sku).trim() || !name || !String(name).trim()) {
     return NextResponse.json({ error: "SKU and part name are required" }, { status: 400 });
   }
 
-  const created = await queryOne(
-    `INSERT INTO spare_parts (sku, name, category, buy_price, sell_price, gst_rate, stock_qty, low_stock_threshold, is_service)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+  const buy = Number(buy_price || 0);
+  const sell = Number(sell_price || 0);
+  const stock = Number(stock_qty || 0);
+  const thresh = Number(low_stock_threshold ?? 5);
+
+  if (buy < 0 || sell < 0 || stock < 0 || thresh < 0) {
+    return NextResponse.json(
+      { error: "Prices, stock quantity, and alert threshold cannot be negative" },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const created = await queryOne(
+      `INSERT INTO spare_parts (sku, name, category, buy_price, sell_price, gst_rate, stock_qty, low_stock_threshold, is_service)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING *`,
+      [
+        String(sku).trim().toUpperCase(),
+        String(name).trim(),
+        category || "General",
+        buy,
+        sell,
+        Number(gst_rate ?? 18),
+        Boolean(is_service) ? 999 : stock,
+        Boolean(is_service) ? 0 : thresh,
+        Boolean(is_service),
+      ]
+    );
+
+    return NextResponse.json({ part: created }, { status: 201 });
+  } catch (err: unknown) {
+    const pgErr = err as { code?: string };
+    if (pgErr?.code === "23505") {
+      return NextResponse.json(
+        { error: `SKU "${String(sku).trim().toUpperCase()}" already exists` },
+        { status: 409 }
+      );
+    }
+    throw err;
+  }
+}
+
+// Edit part details
+export async function PUT(req: NextRequest) {
+  const user = await getSession();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  await ensureDatabase();
+  const body = await req.json();
+  const { id, sku, name, category, buy_price, sell_price, gst_rate, stock_qty, low_stock_threshold } = body;
+  if (!id || !sku || !name) {
+    return NextResponse.json({ error: "ID, SKU, and name are required" }, { status: 400 });
+  }
+
+  const buy = Number(buy_price || 0);
+  const sell = Number(sell_price || 0);
+  const stock = Number(stock_qty ?? 0);
+  const thresh = Number(low_stock_threshold ?? 5);
+
+  if (buy < 0 || sell < 0 || stock < 0 || thresh < 0) {
+    return NextResponse.json(
+      { error: "Prices, stock quantity, and alert threshold cannot be negative" },
+      { status: 400 }
+    );
+  }
+
+  const updated = await queryOne(
+    `UPDATE spare_parts
+     SET sku = $1, name = $2, category = $3, buy_price = $4, sell_price = $5, gst_rate = $6,
+         stock_qty = CASE WHEN is_service THEN stock_qty ELSE $7 END,
+         low_stock_threshold = CASE WHEN is_service THEN 0 ELSE $8 END
+     WHERE id = $9
      RETURNING *`,
     [
-      sku.trim().toUpperCase(),
-      name.trim(),
+      String(sku).trim().toUpperCase(),
+      String(name).trim(),
       category || "General",
-      Number(buy_price || 0),
-      Number(sell_price || 0),
+      buy,
+      sell,
       Number(gst_rate ?? 18),
-      Boolean(is_service) ? 999 : Number(stock_qty || 0),
-      Boolean(is_service) ? 0 : Number(low_stock_threshold ?? 5),
-      Boolean(is_service),
+      stock,
+      thresh,
+      Number(id),
     ]
   );
 
-  return NextResponse.json({ part: created }, { status: 201 });
+  await query(
+    `INSERT INTO audit_logs (entity_type, entity_id, action, details, actor_name) VALUES ('part', $1, 'edit', $2, $3)`,
+    [Number(id), `Updated ${name} (Sell ₹${sell}, Stock ${stock})`, user.name]
+  );
+
+  return NextResponse.json({ part: updated });
 }
 
 // Stock-In Purchase Entry
@@ -79,8 +154,8 @@ export async function PATCH(req: NextRequest) {
   await ensureDatabase();
   const { part_id, qty, supplier_name, unit_cost, notes } = await req.json();
 
-  if (!part_id || !qty || Number(qty) <= 0) {
-    return NextResponse.json({ error: "Part and positive quantity required" }, { status: 400 });
+  if (!part_id || !qty || Number(qty) <= 0 || Number(unit_cost || 0) < 0) {
+    return NextResponse.json({ error: "Positive quantity and non-negative unit cost required" }, { status: 400 });
   }
 
   await query(
@@ -99,4 +174,29 @@ export async function PATCH(req: NextRequest) {
   );
 
   return NextResponse.json({ purchase });
+}
+
+export async function DELETE(req: NextRequest) {
+  const user = await getSession();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (user.role !== "owner") {
+    return NextResponse.json({ error: "Not permitted: Owner access required" }, { status: 403 });
+  }
+
+  await ensureDatabase();
+  const id = req.nextUrl.searchParams.get("id");
+  if (!id) return NextResponse.json({ error: "Part ID required" }, { status: 400 });
+
+  const deleted = await queryOne<{ name: string }>(
+    `DELETE FROM spare_parts WHERE id = $1 RETURNING name`,
+    [Number(id)]
+  );
+  if (!deleted) return NextResponse.json({ error: "Part not found" }, { status: 404 });
+
+  await query(
+    `INSERT INTO audit_logs (entity_type, entity_id, action, details, actor_name) VALUES ('part', $1, 'delete', $2, $3)`,
+    [Number(id), `Deleted part ${deleted.name}`, user.name]
+  );
+
+  return NextResponse.json({ ok: true });
 }
