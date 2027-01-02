@@ -241,12 +241,21 @@ export async function POST(req: NextRequest) {
     const createdBill = billRes.rows[0];
 
     for (const it of computedItems) {
+      let hsn = "8714";
+      if (it.part_id) {
+        const pRes = await client.query<{ hsn_code: string }>(
+          `SELECT hsn_code FROM spare_parts WHERE id = $1`,
+          [it.part_id]
+        );
+        if (pRes.rows[0]?.hsn_code) hsn = pRes.rows[0].hsn_code;
+      }
       await client.query(
-        `INSERT INTO bill_items (bill_id, part_id, item_name, qty, unit_price, gst_rate, gst_amount, line_total, mechanic_id, mechanic_name, from_job_card)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+        `INSERT INTO bill_items (bill_id, part_id, hsn_code, item_name, qty, unit_price, gst_rate, gst_amount, line_total, mechanic_id, mechanic_name, from_job_card)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
         [
           createdBill.id,
           it.part_id || null,
+          hsn,
           it.item_name,
           it.qty,
           it.unit_price,

@@ -65,6 +65,10 @@ export async function POST(req: NextRequest) {
     vehicle_no,
     vehicle_model,
     km_reading,
+    fuel_level,
+    intake_checklist,
+    damage_photos,
+    intake_signature,
     body_damage,
     complaint,
     approx_quote,
@@ -125,10 +129,11 @@ export async function POST(req: NextRequest) {
   const created = await queryOne(
     `INSERT INTO job_cards (
        job_no, customer_id, customer_name, customer_phone, vehicle_no, vehicle_model,
-       km_reading, body_damage, complaint, approx_quote, status, assigned_mechanic_id,
+       km_reading, fuel_level, intake_checklist, damage_photos, intake_signature,
+       body_damage, complaint, approx_quote, status, assigned_mechanic_id,
        next_service_date, next_service_km, created_by
      )
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'waiting', $11, CURRENT_DATE + ($12 || ' days')::interval, $13, $14)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12, $13, $14, 'waiting', $15, CURRENT_DATE + ($16 || ' days')::interval, $17, $18)
      RETURNING *`,
     [
       jobNo,
@@ -138,6 +143,10 @@ export async function POST(req: NextRequest) {
       cleanVehicle,
       vehicle_model || "",
       km,
+      fuel_level || "Half",
+      JSON.stringify(intake_checklist || {}),
+      JSON.stringify(Array.isArray(damage_photos) ? damage_photos.slice(0, 4) : []),
+      intake_signature || "",
       body_damage || "",
       String(complaint).trim(),
       quote,

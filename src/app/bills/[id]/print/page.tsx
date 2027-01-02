@@ -28,6 +28,7 @@ interface Bill {
 
 interface BillItem {
   id: number;
+  hsn_code?: string;
   item_name: string;
   qty: number;
   unit_price: number;
@@ -247,6 +248,7 @@ export default function BillPrintPage() {
             <thead>
               <tr className="border-b border-slate-200 text-slate-400 uppercase text-[10px]">
                 <th className="py-2">Item</th>
+                {bill.is_gst && <th className="py-2">HSN</th>}
                 <th className="py-2 text-center">Qty</th>
                 <th className="py-2 text-right">Rate</th>
                 {bill.is_gst && <th className="py-2 text-right">GST</th>}
@@ -259,6 +261,11 @@ export default function BillPrintPage() {
                   <td className="py-2 pr-2 font-medium text-[#141824]">
                     {it.item_name}
                   </td>
+                  {bill.is_gst && (
+                    <td className="py-2 pr-2 text-slate-500 font-mono text-[10px]">
+                      {it.hsn_code || "8714"}
+                    </td>
+                  )}
                   <td className="py-2 text-center">{it.qty}</td>
                   <td className="py-2 text-right">{formatINR(it.unit_price)}</td>
                   {bill.is_gst && (

@@ -45,13 +45,17 @@ export async function PATCH(
        status = COALESCE($1, status),
        assigned_mechanic_id = COALESCE($2, assigned_mechanic_id),
        approx_quote = COALESCE($3, approx_quote),
+       delivery_signature = COALESCE($4, delivery_signature),
+       damage_photos = COALESCE($5::jsonb, damage_photos),
        updated_at = NOW()
-     WHERE id = $4
+     WHERE id = $6
      RETURNING *`,
     [
       body.status ?? null,
       body.assigned_mechanic_id !== undefined ? body.assigned_mechanic_id : null,
       body.approx_quote !== undefined ? Number(body.approx_quote) : null,
+      body.delivery_signature !== undefined ? body.delivery_signature : null,
+      body.damage_photos !== undefined ? JSON.stringify(body.damage_photos.slice(0, 4)) : null,
       Number(id),
     ]
   );

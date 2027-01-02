@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
 
   await ensureDatabase();
   const body = await req.json();
-  const { sku, name, category, buy_price, sell_price, gst_rate, stock_qty, low_stock_threshold, is_service } = body;
+  const { sku, hsn_code, name, category, buy_price, sell_price, gst_rate, stock_qty, low_stock_threshold, is_service } = body;
 
   if (!sku || !String(sku).trim() || !name || !String(name).trim()) {
     return NextResponse.json({ error: "SKU and part name are required" }, { status: 400 });
@@ -65,11 +65,12 @@ export async function POST(req: NextRequest) {
 
   try {
     const created = await queryOne(
-      `INSERT INTO spare_parts (sku, name, category, buy_price, sell_price, gst_rate, stock_qty, low_stock_threshold, is_service)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO spare_parts (sku, hsn_code, name, category, buy_price, sell_price, gst_rate, stock_qty, low_stock_threshold, is_service)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING *`,
       [
         String(sku).trim().toUpperCase(),
+        (hsn_code || (Boolean(is_service) ? "9987" : "8714")).trim(),
         String(name).trim(),
         category || "General",
         buy,
@@ -101,7 +102,7 @@ export async function PUT(req: NextRequest) {
 
   await ensureDatabase();
   const body = await req.json();
-  const { id, sku, name, category, buy_price, sell_price, gst_rate, stock_qty, low_stock_threshold } = body;
+  const { id, sku, hsn_code, name, category, buy_price, sell_price, gst_rate, stock_qty, low_stock_threshold } = body;
   if (!id || !sku || !name) {
     return NextResponse.json({ error: "ID, SKU, and name are required" }, { status: 400 });
   }
@@ -120,13 +121,14 @@ export async function PUT(req: NextRequest) {
 
   const updated = await queryOne(
     `UPDATE spare_parts
-     SET sku = $1, name = $2, category = $3, buy_price = $4, sell_price = $5, gst_rate = $6,
-         stock_qty = CASE WHEN is_service THEN stock_qty ELSE $7 END,
-         low_stock_threshold = CASE WHEN is_service THEN 0 ELSE $8 END
-     WHERE id = $9
+     SET sku = $1, hsn_code = COALESCE($2, hsn_code), name = $3, category = $4, buy_price = $5, sell_price = $6, gst_rate = $7,
+         stock_qty = CASE WHEN is_service THEN stock_qty ELSE $8 END,
+         low_stock_threshold = CASE WHEN is_service THEN 0 ELSE $9 END
+     WHERE id = $10
      RETURNING *`,
     [
       String(sku).trim().toUpperCase(),
+      hsn_code ? String(hsn_code).trim() : null,
       String(name).trim(),
       category || "General",
       buy,
@@ -146,16 +148,40 @@ export async function PUT(req: NextRequest) {
   return NextResponse.json({ part: updated });
 }
 
-// Stock-In Purchase Entry
+// Stock-In Purchase Entry (supports Credit / Accounts Payable)
 export async function PATCH(req: NextRequest) {
   const user = await getSession();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   await ensureDatabase();
-  const { part_id, qty, supplier_name, unit_cost, notes } = await req.json();
+  const { part_id, qty, supplier_id, supplier_name, unit_cost, paid_amount, notes } = await req.json();
 
   if (!part_id || !qty || Number(qty) <= 0 || Number(unit_cost || 0) < 0) {
     return NextResponse.json({ error: "Positive quantity and non-negative unit cost required" }, { status: 400 });
+  }
+
+  const totalCost = Number((Number(qty) * Number(unit_cost || 0)).toFixed(2));
+  const paidNum =
+    paid_amount !== undefined && paid_amount !== null && paid_amount !== ""
+      ? Number(paid_amount)
+      : totalCost;
+
+  if (paidNum < 0 || paidNum > totalCost) {
+    return NextResponse.json(
+      { error: "Paid amount must be between ₹0 and total purchase cost" },
+      { status: 400 }
+    );
+  }
+
+  const balanceNum = Number((totalCost - paidNum).toFixed(2));
+  const payStatus = balanceNum <= 0 ? "paid" : paidNum > 0 ? "partial" : "credit";
+
+  let resolvedSupplierName = supplier_name || "";
+  if (supplier_id && !resolvedSupplierName) {
+    const sup = await queryOne<{ name: string }>(`SELECT name FROM suppliers WHERE id = $1`, [
+      Number(supplier_id),
+    ]);
+    if (sup) resolvedSupplierName = sup.name;
   }
 
   await query(
@@ -167,10 +193,21 @@ export async function PATCH(req: NextRequest) {
   );
 
   const purchase = await queryOne(
-    `INSERT INTO stock_purchases (part_id, supplier_name, qty, unit_cost, notes)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO stock_purchases (part_id, supplier_id, supplier_name, qty, unit_cost, total_cost, paid_amount, balance_amount, payment_status, notes)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
      RETURNING *`,
-    [Number(part_id), supplier_name || "", Number(qty), Number(unit_cost || 0), notes || ""]
+    [
+      Number(part_id),
+      supplier_id ? Number(supplier_id) : null,
+      resolvedSupplierName,
+      Number(qty),
+      Number(unit_cost || 0),
+      totalCost,
+      paidNum,
+      balanceNum,
+      payStatus,
+      notes || "",
+    ]
   );
 
   return NextResponse.json({ purchase });

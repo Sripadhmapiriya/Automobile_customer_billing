@@ -99,6 +99,7 @@ async function initSchemaAndSeed(): Promise<void> {
     CREATE TABLE IF NOT EXISTS spare_parts (
       id SERIAL PRIMARY KEY,
       sku TEXT UNIQUE NOT NULL,
+      hsn_code TEXT NOT NULL DEFAULT '8714',
       name TEXT NOT NULL,
       category TEXT NOT NULL DEFAULT 'General',
       buy_price NUMERIC(10, 2) NOT NULL DEFAULT 0,
@@ -110,13 +111,46 @@ async function initSchemaAndSeed(): Promise<void> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
+    ALTER TABLE spare_parts ADD COLUMN IF NOT EXISTS hsn_code TEXT NOT NULL DEFAULT '8714';
+
+    CREATE TABLE IF NOT EXISTS suppliers (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      phone TEXT DEFAULT '',
+      gstin TEXT DEFAULT '',
+      address TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
     CREATE TABLE IF NOT EXISTS stock_purchases (
       id SERIAL PRIMARY KEY,
       part_id INTEGER NOT NULL REFERENCES spare_parts(id) ON DELETE CASCADE,
+      supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL,
       supplier_name TEXT DEFAULT '',
       qty INTEGER NOT NULL,
       unit_cost NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      total_cost NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      paid_amount NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      balance_amount NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      payment_status TEXT NOT NULL DEFAULT 'paid' CHECK (payment_status IN ('paid', 'partial', 'credit')),
       notes TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    ALTER TABLE stock_purchases ADD COLUMN IF NOT EXISTS supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL;
+    ALTER TABLE stock_purchases ADD COLUMN IF NOT EXISTS total_cost NUMERIC(10, 2) NOT NULL DEFAULT 0;
+    ALTER TABLE stock_purchases ADD COLUMN IF NOT EXISTS paid_amount NUMERIC(10, 2) NOT NULL DEFAULT 0;
+    ALTER TABLE stock_purchases ADD COLUMN IF NOT EXISTS balance_amount NUMERIC(10, 2) NOT NULL DEFAULT 0;
+    ALTER TABLE stock_purchases ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'paid';
+
+    CREATE TABLE IF NOT EXISTS supplier_payments (
+      id SERIAL PRIMARY KEY,
+      supplier_id INTEGER NOT NULL REFERENCES suppliers(id) ON DELETE CASCADE,
+      purchase_id INTEGER REFERENCES stock_purchases(id) ON DELETE SET NULL,
+      amount NUMERIC(10, 2) NOT NULL,
+      payment_mode TEXT NOT NULL DEFAULT 'cash' CHECK (payment_mode IN ('cash', 'upi', 'bank')),
+      notes TEXT DEFAULT '',
+      paid_by TEXT DEFAULT '',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
@@ -129,6 +163,11 @@ async function initSchemaAndSeed(): Promise<void> {
       vehicle_no TEXT NOT NULL,
       vehicle_model TEXT DEFAULT '',
       km_reading INTEGER DEFAULT 0,
+      fuel_level TEXT DEFAULT 'Half',
+      intake_checklist JSONB NOT NULL DEFAULT '{}'::jsonb,
+      damage_photos JSONB NOT NULL DEFAULT '[]'::jsonb,
+      intake_signature TEXT DEFAULT '',
+      delivery_signature TEXT DEFAULT '',
       body_damage TEXT DEFAULT '',
       complaint TEXT NOT NULL,
       approx_quote NUMERIC(10, 2) DEFAULT 0,
@@ -139,6 +178,28 @@ async function initSchemaAndSeed(): Promise<void> {
       created_by TEXT DEFAULT '',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    ALTER TABLE job_cards ADD COLUMN IF NOT EXISTS fuel_level TEXT DEFAULT 'Half';
+    ALTER TABLE job_cards ADD COLUMN IF NOT EXISTS intake_checklist JSONB NOT NULL DEFAULT '{}'::jsonb;
+    ALTER TABLE job_cards ADD COLUMN IF NOT EXISTS damage_photos JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE job_cards ADD COLUMN IF NOT EXISTS intake_signature TEXT DEFAULT '';
+    ALTER TABLE job_cards ADD COLUMN IF NOT EXISTS delivery_signature TEXT DEFAULT '';
+
+    CREATE TABLE IF NOT EXISTS appointments (
+      id SERIAL PRIMARY KEY,
+      customer_name TEXT NOT NULL,
+      customer_phone TEXT NOT NULL,
+      vehicle_no TEXT NOT NULL,
+      vehicle_model TEXT DEFAULT '',
+      appointment_date DATE NOT NULL,
+      time_slot TEXT NOT NULL DEFAULT '10:00 AM',
+      service_type TEXT NOT NULL DEFAULT 'General Service',
+      notes TEXT DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled', 'checked_in', 'cancelled')),
+      job_card_id INTEGER REFERENCES job_cards(id) ON DELETE SET NULL,
+      created_by TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
     CREATE TABLE IF NOT EXISTS job_card_parts (
@@ -193,6 +254,7 @@ async function initSchemaAndSeed(): Promise<void> {
       id SERIAL PRIMARY KEY,
       bill_id INTEGER NOT NULL REFERENCES bills(id) ON DELETE CASCADE,
       part_id INTEGER REFERENCES spare_parts(id) ON DELETE SET NULL,
+      hsn_code TEXT DEFAULT '8714',
       item_name TEXT NOT NULL,
       qty INTEGER NOT NULL DEFAULT 1,
       unit_price NUMERIC(10, 2) NOT NULL DEFAULT 0,
@@ -205,6 +267,7 @@ async function initSchemaAndSeed(): Promise<void> {
     );
 
     ALTER TABLE bill_items ADD COLUMN IF NOT EXISTS from_job_card BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE bill_items ADD COLUMN IF NOT EXISTS hsn_code TEXT DEFAULT '8714';
 
     CREATE TABLE IF NOT EXISTS due_payments (
       id SERIAL PRIMARY KEY,
@@ -250,6 +313,12 @@ async function initSchemaAndSeed(): Promise<void> {
       closed_by TEXT DEFAULT '',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+  `);
+
+  await pool.query(`
+    UPDATE spare_parts SET hsn_code = '2710' WHERE category = 'Engine Oil' AND hsn_code = '8714';
+    UPDATE spare_parts SET hsn_code = '8507' WHERE sku = 'ELC-BATT' AND hsn_code = '8714';
+    UPDATE spare_parts SET hsn_code = '9987' WHERE is_service = TRUE AND hsn_code = '8714';
   `);
 
   const { seedIfEmpty } = await import("./seed");
