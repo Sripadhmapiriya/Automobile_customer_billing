@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -29,12 +29,12 @@ export function Toast({
       <div
         className={`flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-2xl border text-xs font-semibold ${
           toast.type === "success"
-            ? "bg-[#131722] text-white border-slate-700"
+            ? "bg-[#0F1115] text-white border-slate-700"
             : "bg-rose-600 text-white border-rose-500"
         }`}
       >
         {toast.type === "success" ? (
-          <CheckCircle2 className="w-4 h-4 text-[#FF4D15] shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-[#7CB338] shrink-0" />
         ) : (
           <AlertCircle className="w-4 h-4 text-white shrink-0" />
         )}

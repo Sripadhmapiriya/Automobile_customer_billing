@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState } from "react";
 import {
@@ -400,8 +400,8 @@ export default function InventoryPage() {
     <AppShell>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
         <div>
-          <h1 className="text-2xl font-bold text-[#141824]">
-            Spare Parts, <span className="text-[#FF4D15]">Suppliers &amp; GST</span>
+          <h1 className="text-2xl font-bold text-[#111318]">
+            Spare Parts, <span className="text-[#7CB338]">Suppliers &amp; GST</span>
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
             HSN-coded inventory, dealer credit ledger (Accounts Payable), and CA-ready GSTR-1 / GSTR-3B reports.
@@ -413,7 +413,7 @@ export default function InventoryPage() {
             <>
               <a
                 href="/api/reports/export?type=parts"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white border border-slate-200 text-[#141824] hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white border border-slate-200 text-[#111318] hover:bg-slate-50"
               >
                 <Download className="w-3.5 h-3.5" />
                 Export CSV
@@ -423,9 +423,9 @@ export default function InventoryPage() {
                   setImportResult(null);
                   setOpenImport(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#131722] text-white hover:bg-slate-800"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#0F1115] text-white hover:bg-slate-800"
               >
-                <Upload className="w-3.5 h-3.5 text-[#FF7A50]" />
+                <Upload className="w-3.5 h-3.5 text-[#95C951]" />
                 Import CSV
               </button>
               <button
@@ -434,7 +434,7 @@ export default function InventoryPage() {
                   setErrorMsg("");
                   setOpenAdd(true);
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-[#FF4D15] hover:bg-[#E6410E] text-white"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-[#7CB338] hover:bg-[#689A2C] text-white"
               >
                 <Plus className="w-4 h-4" />
                 Add Part / Labour
@@ -447,7 +447,7 @@ export default function InventoryPage() {
                 setErrorMsg("");
                 setOpenAddSupplier(true);
               }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-[#FF4D15] hover:bg-[#E6410E] text-white"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-[#7CB338] hover:bg-[#689A2C] text-white"
             >
               <Plus className="w-4 h-4" />
               Add Supplier / Dealer
@@ -456,7 +456,7 @@ export default function InventoryPage() {
           {activeTab === "gst" && (
             <a
               href={`/api/reports/gst?month=${gstMonth}&format=csv`}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-[#FF4D15] hover:bg-[#E6410E] text-white"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-[#7CB338] hover:bg-[#689A2C] text-white"
             >
               <Download className="w-4 h-4" />
               Download CA GSTR-1 CSV
@@ -471,7 +471,7 @@ export default function InventoryPage() {
           onClick={() => setActiveTab("parts")}
           className={`px-4 py-1.5 rounded-xl text-xs font-semibold transition ${
             activeTab === "parts"
-              ? "bg-[#131722] text-white"
+              ? "bg-[#0F1115] text-white"
               : "text-slate-600 hover:bg-slate-100"
           }`}
         >
@@ -481,14 +481,14 @@ export default function InventoryPage() {
           onClick={() => setActiveTab("suppliers")}
           className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-semibold transition ${
             activeTab === "suppliers"
-              ? "bg-[#131722] text-white"
+              ? "bg-[#0F1115] text-white"
               : "text-slate-600 hover:bg-slate-100"
           }`}
         >
           <Building2 className="w-3.5 h-3.5" />
           Suppliers Ledger
           {totalPayableAll > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-[#FF4D15] text-white text-[10px]">
+            <span className="px-1.5 py-0.5 rounded-full bg-[#7CB338] text-white text-[10px]">
               {formatINR(totalPayableAll)}
             </span>
           )}
@@ -497,7 +497,7 @@ export default function InventoryPage() {
           onClick={() => setActiveTab("gst")}
           className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-semibold transition ${
             activeTab === "gst"
-              ? "bg-[#131722] text-white"
+              ? "bg-[#0F1115] text-white"
               : "text-slate-600 hover:bg-slate-100"
           }`}
         >
@@ -516,7 +516,7 @@ export default function InventoryPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search part name, SKU, category..."
-              className="w-full pl-9 pr-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs focus:outline-none focus:border-[#FF4D15]"
+              className="w-full pl-9 pr-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs focus:outline-none focus:border-[#7CB338]"
             />
           </div>
 
@@ -559,14 +559,14 @@ export default function InventoryPage() {
                               HSN {p.hsn_code || "8714"}
                             </div>
                           </td>
-                          <td className="py-3 pr-3 font-semibold text-[#141824]">
+                          <td className="py-3 pr-3 font-semibold text-[#111318]">
                             {p.name}
                           </td>
                           <td className="py-3 pr-3 text-slate-500">{p.category}</td>
                           <td className="py-3 pr-3 text-slate-500">
-                            {p.is_service ? "—" : formatINR(p.buy_price)}
+                            {p.is_service ? "â€”" : formatINR(p.buy_price)}
                           </td>
-                          <td className="py-3 pr-3 font-bold text-[#141824]">
+                          <td className="py-3 pr-3 font-bold text-[#111318]">
                             {formatINR(p.sell_price)}
                           </td>
                           <td className="py-3 pr-3">
@@ -608,9 +608,9 @@ export default function InventoryPage() {
                                       notes: "",
                                     });
                                   }}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#131722] text-white text-[11px] font-semibold hover:bg-slate-800"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#0F1115] text-white text-[11px] font-semibold hover:bg-slate-800"
                                 >
-                                  <PackagePlus className="w-3 h-3 text-[#FF7A50]" />
+                                  <PackagePlus className="w-3 h-3 text-[#95C951]" />
                                   Stock-In
                                 </button>
                               )}
@@ -668,7 +668,7 @@ export default function InventoryPage() {
           </div>
 
           <div className="bg-white rounded-3xl p-5 border border-slate-200/80">
-            <h2 className="text-sm font-bold text-[#141824] mb-3">
+            <h2 className="text-sm font-bold text-[#111318] mb-3">
               Recent Stock-In Purchases
             </h2>
             {loadingParts ? (
@@ -681,7 +681,7 @@ export default function InventoryPage() {
                     className="flex items-center justify-between py-2 border-b border-slate-100 last:border-none"
                   >
                     <div>
-                      <span className="font-semibold text-[#141824]">
+                      <span className="font-semibold text-[#111318]">
                         +{pu.qty} {pu.part_name}
                       </span>{" "}
                       <span className="text-slate-400">
@@ -694,7 +694,7 @@ export default function InventoryPage() {
                       )}
                     </div>
                     <div className="text-slate-500">
-                      {formatINR(pu.unit_cost)}/unit ·{" "}
+                      {formatINR(pu.unit_cost)}/unit Â·{" "}
                       {new Date(pu.created_at).toLocaleDateString("en-IN")}
                     </div>
                   </div>
@@ -714,10 +714,10 @@ export default function InventoryPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div className="lg:col-span-7 bg-white rounded-3xl p-5 border border-slate-200/80">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm font-bold text-[#141824]">
+              <h2 className="text-sm font-bold text-[#111318]">
                 Spare Parts Dealers &amp; Balances
               </h2>
-              <span className="text-xs font-bold text-[#FF4D15]">
+              <span className="text-xs font-bold text-[#7CB338]">
                 Total Payable: {formatINR(totalPayableAll)}
               </span>
             </div>
@@ -740,9 +740,9 @@ export default function InventoryPage() {
                     {suppliers.map((s) => (
                       <tr key={s.id}>
                         <td className="py-3 pr-3">
-                          <div className="font-bold text-[#141824]">{s.name}</div>
+                          <div className="font-bold text-[#111318]">{s.name}</div>
                           <div className="text-[11px] text-slate-500">
-                            {s.phone} {s.gstin ? `· ${s.gstin}` : ""}
+                            {s.phone} {s.gstin ? `Â· ${s.gstin}` : ""}
                           </div>
                         </td>
                         <td className="py-3 pr-3">{formatINR(s.total_purchased)}</td>
@@ -760,9 +760,9 @@ export default function InventoryPage() {
             )}
           </div>
 
-          <div className="lg:col-span-5 bg-[#141824] text-white rounded-3xl p-5">
+          <div className="lg:col-span-5 bg-[#111318] text-white rounded-3xl p-5">
             <div className="flex items-center gap-2 mb-4">
-              <Wallet className="w-4 h-4 text-[#FF4D15]" />
+              <Wallet className="w-4 h-4 text-[#7CB338]" />
               <h2 className="text-sm font-bold">Open Credit Purchases</h2>
             </div>
             <div className="space-y-3 text-xs">
@@ -773,10 +773,10 @@ export default function InventoryPage() {
                 >
                   <div>
                     <div className="font-bold">
-                      {cp.supplier_name || "Dealer"} · {cp.part_name}
+                      {cp.supplier_name || "Dealer"} Â· {cp.part_name}
                     </div>
                     <div className="text-[11px] text-slate-400">
-                      Total {formatINR(cp.total_cost)} · Paid{" "}
+                      Total {formatINR(cp.total_cost)} Â· Paid{" "}
                       {formatINR(cp.paid_amount)}
                     </div>
                   </div>
@@ -790,7 +790,7 @@ export default function InventoryPage() {
                         setPayPurchase(cp);
                         setPayAmt(String(cp.balance_amount));
                       }}
-                      className="mt-1 px-3 py-1 rounded-xl bg-[#FF4D15] text-white text-[11px] font-semibold"
+                      className="mt-1 px-3 py-1 rounded-xl bg-[#7CB338] text-white text-[11px] font-semibold"
                     >
                       Pay Balance
                     </button>
@@ -833,7 +833,7 @@ export default function InventoryPage() {
                 className="bg-white rounded-2xl p-4 border border-slate-200/80"
               >
                 <div className="text-[11px] text-slate-500 font-medium">{k.label}</div>
-                <div className="text-lg font-bold text-[#141824] mt-1">
+                <div className="text-lg font-bold text-[#111318] mt-1">
                   {formatINR(k.val)}
                 </div>
               </div>
@@ -841,7 +841,7 @@ export default function InventoryPage() {
           </div>
 
           <div className="bg-white rounded-3xl p-5 border border-slate-200/80">
-            <h2 className="text-sm font-bold text-[#141824] mb-3">
+            <h2 className="text-sm font-bold text-[#111318] mb-3">
               GSTR-1 HSN-wise Summary ({gstMonth})
             </h2>
             <div className="overflow-x-auto">
@@ -890,7 +890,7 @@ export default function InventoryPage() {
         <div className="fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3">
           <div className="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between mb-3 shrink-0">
-              <h3 className="text-base font-bold text-[#141824]">
+              <h3 className="text-base font-bold text-[#111318]">
                 Add Spare Part / Service
               </h3>
               <button
@@ -965,7 +965,7 @@ export default function InventoryPage() {
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">
-                    Buy ₹
+                    Buy â‚¹
                   </label>
                   <input
                     type="number"
@@ -979,7 +979,7 @@ export default function InventoryPage() {
                 </div>
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">
-                    Sell ₹ *
+                    Sell â‚¹ *
                   </label>
                   <input
                     type="number"
@@ -1019,7 +1019,7 @@ export default function InventoryPage() {
                   onChange={(e) =>
                     setNewForm({ ...newForm, is_service: e.target.checked })
                   }
-                  className="accent-[#FF4D15]"
+                  className="accent-[#7CB338]"
                 />
                 <span className="font-semibold text-slate-700">
                   This is a Labour / Service charge (no stock tracking)
@@ -1073,7 +1073,7 @@ export default function InventoryPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white"
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#7CB338] text-white"
                 >
                   Save Item
                 </button>
@@ -1088,7 +1088,7 @@ export default function InventoryPage() {
         <div className="fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3">
           <div className="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between mb-3 shrink-0">
-              <h3 className="text-base font-bold text-[#141824]">Edit Part</h3>
+              <h3 className="text-base font-bold text-[#111318]">Edit Part</h3>
               <button
                 onClick={() => setEditPart(null)}
                 className="p-1.5 rounded-xl hover:bg-slate-100"
@@ -1125,7 +1125,7 @@ export default function InventoryPage() {
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">
-                    Buy Price (₹)
+                    Buy Price (â‚¹)
                   </label>
                   <input
                     type="number"
@@ -1140,7 +1140,7 @@ export default function InventoryPage() {
                 </div>
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">
-                    Sell Price (₹) *
+                    Sell Price (â‚¹) *
                   </label>
                   <input
                     type="number"
@@ -1219,7 +1219,7 @@ export default function InventoryPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white"
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#7CB338] text-white"
                 >
                   Save Changes
                 </button>
@@ -1235,7 +1235,7 @@ export default function InventoryPage() {
           <div className="bg-white rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between mb-2 shrink-0">
               <div>
-                <h3 className="text-sm sm:text-base font-bold text-[#141824]">Stock-In</h3>
+                <h3 className="text-sm sm:text-base font-bold text-[#111318]">Stock-In</h3>
                 <p className="text-[11px] text-slate-500">{stockInPart.name}</p>
               </div>
               <button
@@ -1271,7 +1271,7 @@ export default function InventoryPage() {
                   </div>
                   <div>
                     <label className="font-semibold text-slate-600 block mb-1">
-                      Unit Cost (₹)
+                      Unit Cost (â‚¹)
                     </label>
                     <input
                       type="number"
@@ -1333,7 +1333,7 @@ export default function InventoryPage() {
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="font-semibold text-slate-600">
-                      Paid Now (₹) — Total{" "}
+                      Paid Now (â‚¹) â€” Total{" "}
                       {formatINR(
                         Number(stockForm.qty || 0) * Number(stockForm.unit_cost || 0)
                       )}
@@ -1341,9 +1341,9 @@ export default function InventoryPage() {
                     <button
                       type="button"
                       onClick={() => setStockForm({ ...stockForm, paid_amount: "0" })}
-                      className="text-[10px] font-bold text-[#FF4D15] hover:underline"
+                      className="text-[10px] font-bold text-[#7CB338] hover:underline"
                     >
-                      Buy on Credit (₹0)
+                      Buy on Credit (â‚¹0)
                     </button>
                   </div>
                   <input
@@ -1369,7 +1369,7 @@ export default function InventoryPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white"
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#7CB338] text-white"
                 >
                   Add Stock
                 </button>
@@ -1384,7 +1384,7 @@ export default function InventoryPage() {
         <div className="fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3">
           <div className="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between mb-3 shrink-0">
-              <h3 className="text-base font-bold text-[#141824]">
+              <h3 className="text-base font-bold text-[#111318]">
                 Add Spare Parts Dealer
               </h3>
               <button
@@ -1455,7 +1455,7 @@ export default function InventoryPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white"
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#7CB338] text-white"
                 >
                   Save Dealer
                 </button>
@@ -1471,11 +1471,11 @@ export default function InventoryPage() {
           <div className="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between mb-3 shrink-0">
               <div>
-                <h3 className="text-base font-bold text-[#141824]">
+                <h3 className="text-base font-bold text-[#111318]">
                   Pay Supplier Balance
                 </h3>
                 <p className="text-[11px] text-slate-500">
-                  {payPurchase.supplier_name} · {payPurchase.part_name} (Bal:{" "}
+                  {payPurchase.supplier_name} Â· {payPurchase.part_name} (Bal:{" "}
                   {formatINR(payPurchase.balance_amount)})
                 </p>
               </div>
@@ -1489,7 +1489,7 @@ export default function InventoryPage() {
             <form onSubmit={handlePaySupplier} className="space-y-3 text-xs">
               <div>
                 <label className="font-semibold text-slate-600 block mb-1">
-                  Amount to Pay (₹) *
+                  Amount to Pay (â‚¹) *
                 </label>
                 <input
                   type="number"
@@ -1510,7 +1510,7 @@ export default function InventoryPage() {
                     onClick={() => setPayMode(m)}
                     className={`py-2 rounded-xl font-bold uppercase ${
                       payMode === m
-                        ? "bg-[#FF4D15] text-white"
+                        ? "bg-[#7CB338] text-white"
                         : "bg-slate-100 text-slate-700"
                     }`}
                   >
@@ -1529,7 +1529,7 @@ export default function InventoryPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white"
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#7CB338] text-white"
                 >
                   Record Payment
                 </button>
@@ -1544,7 +1544,7 @@ export default function InventoryPage() {
         <div className="fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3">
           <div className="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between mb-3 shrink-0">
-              <h3 className="text-base font-bold text-[#141824]">
+              <h3 className="text-base font-bold text-[#111318]">
                 Bulk Upload Spare Parts (CSV)
               </h3>
               <button
@@ -1559,22 +1559,22 @@ export default function InventoryPage() {
                 Upload a CSV file with your spare parts list. Existing SKUs will be updated; new SKUs will be added automatically.
               </p>
               <div className="bg-[#F8F9FC] rounded-2xl p-3.5 border border-slate-200 space-y-2">
-                <div className="font-bold text-[#141824]">Expected CSV Columns:</div>
+                <div className="font-bold text-[#111318]">Expected CSV Columns:</div>
                 <code className="block text-[10px] text-slate-600 break-all">
                   sku, name, category, buy_price, sell_price, gst_rate, stock_qty, low_stock_threshold, is_service
                 </code>
                 <button
                   type="button"
                   onClick={downloadSamplePartsCsv}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#131722] text-white font-semibold hover:bg-slate-800"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0F1115] text-white font-semibold hover:bg-slate-800"
                 >
-                  <Download className="w-3.5 h-3.5 text-[#FF7A50]" />
+                  <Download className="w-3.5 h-3.5 text-[#95C951]" />
                   Download Sample CSV Format
                 </button>
               </div>
-              <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-[#FF4D15] rounded-2xl p-5 cursor-pointer transition">
-                <Upload className="w-6 h-6 text-[#FF4D15] mb-1.5" />
-                <span className="font-semibold text-[#141824]">
+              <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-[#7CB338] rounded-2xl p-5 cursor-pointer transition">
+                <Upload className="w-6 h-6 text-[#7CB338] mb-1.5" />
+                <span className="font-semibold text-[#111318]">
                   {importing ? "Uploading & importing..." : "Click to select .CSV file"}
                 </span>
                 <input
@@ -1588,7 +1588,7 @@ export default function InventoryPage() {
               {importResult && (
                 <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-1">
                   <div className="font-bold text-emerald-700">
-                    Imported: {importResult.imported} · Skipped: {importResult.skipped}
+                    Imported: {importResult.imported} Â· Skipped: {importResult.skipped}
                   </div>
                   {importResult.errors.slice(0, 5).map((err, idx) => (
                     <div key={idx} className="text-rose-600 text-[11px]">

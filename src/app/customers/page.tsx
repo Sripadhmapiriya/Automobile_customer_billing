@@ -184,8 +184,8 @@ export default function CustomersPage() {
   return (
     <AppShell>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#141824]">
-          Customers, <span className="text-[#FF4D15]">Dues &amp; History</span>
+        <h1 className="text-2xl font-bold text-[#111318]">
+          Customers, <span className="text-[#7CB338]">Dues &amp; History</span>
         </h1>
         <p className="text-xs text-slate-500 mt-0.5">
           Search any vehicle or mobile number for service history, collect pending dues, and send WhatsApp reminders.
@@ -193,15 +193,15 @@ export default function CustomersPage() {
       </div>
 
       {/* Search */}
-      <div className="relative max-w-md mb-6 flex items-center gap-3">
+      <div data-tour="cust-search" className="relative max-w-md mb-6 flex items-center gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#FF4D15] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#7CB338] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search Vehicle No (TN09...) or Mobile No..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-[#FF4D15] text-xs focus:outline-none"
+            className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-[#7CB338] text-xs focus:outline-none"
           />
         </div>
         {searching && (
@@ -213,8 +213,8 @@ export default function CustomersPage() {
       {dueBills.length > 0 && (
         <div className="bg-amber-50 border border-amber-200 rounded-3xl p-5 mb-6">
           <div className="flex items-center gap-2 mb-3">
-            <Wallet className="w-4 h-4 text-[#FF4D15]" />
-            <h2 className="text-sm font-bold text-[#141824]">
+            <Wallet className="w-4 h-4 text-[#7CB338]" />
+            <h2 className="text-sm font-bold text-[#111318]">
               Pending Due / Part-Payment Bills ({dueBills.length})
             </h2>
           </div>
@@ -225,12 +225,12 @@ export default function CustomersPage() {
                 className="bg-white rounded-2xl p-3.5 border border-amber-200/80 flex items-center justify-between gap-3"
               >
                 <div>
-                  <div className="font-bold text-[#141824]">
-                    {db.bill_no} · {db.customer_name}
+                  <div className="font-bold text-[#111318]">
+                    {db.bill_no} Â· {db.customer_name}
                   </div>
                   <div className="text-[11px] text-slate-500">
-                    {db.vehicle_no || db.customer_phone} · Total{" "}
-                    {formatINR(db.grand_total)} · Paid{" "}
+                    {db.vehicle_no || db.customer_phone} Â· Total{" "}
+                    {formatINR(db.grand_total)} Â· Paid{" "}
                     {formatINR(db.paid_amount)}
                   </div>
                 </div>
@@ -244,7 +244,7 @@ export default function CustomersPage() {
                       setCollectTarget(db);
                       setCollectAmt(String(db.balance_amount));
                     }}
-                    className="mt-1 px-3 py-1 rounded-xl bg-[#FF4D15] text-white text-[11px] font-semibold hover:bg-[#E6410E]"
+                    className="mt-1 px-3 py-1 rounded-xl bg-[#7CB338] text-white text-[11px] font-semibold hover:bg-[#689A2C]"
                   >
                     Collect Payment
                   </button>
@@ -258,7 +258,7 @@ export default function CustomersPage() {
       {/* Matching Bill History when searching */}
       {q.trim() && (
         <div className="bg-white rounded-3xl p-5 border border-slate-200/80 mb-6">
-          <h2 className="text-sm font-bold text-[#141824] mb-3">
+          <h2 className="text-sm font-bold text-[#111318] mb-3">
             Past Bills matching &quot;{q}&quot;
           </h2>
           {searching ? (
@@ -271,16 +271,16 @@ export default function CustomersPage() {
                   className="flex items-center justify-between py-2 border-b border-slate-100 last:border-none"
                 >
                   <div>
-                    <span className="font-bold text-[#FF4D15]">{b.bill_no}</span>{" "}
-                    · <span className="font-semibold">{b.vehicle_no}</span> (
+                    <span className="font-bold text-[#7CB338]">{b.bill_no}</span>{" "}
+                    Â· <span className="font-semibold">{b.vehicle_no}</span> (
                     {b.customer_name})
                     <div className="text-[11px] text-slate-400">
-                      {new Date(b.created_at).toLocaleDateString("en-IN")} ·{" "}
-                      {b.payment_mode.toUpperCase()} · {b.status.toUpperCase()}
+                      {new Date(b.created_at).toLocaleDateString("en-IN")} Â·{" "}
+                      {b.payment_mode.toUpperCase()} Â· {b.status.toUpperCase()}
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="font-bold text-[#141824]">
+                    <span className="font-bold text-[#111318]">
                       {formatINR(b.grand_total)}
                     </span>
                     <Link
@@ -303,7 +303,7 @@ export default function CustomersPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Customers Table */}
         <div className="lg:col-span-7 bg-white rounded-3xl p-5 border border-slate-200/80">
-          <h2 className="text-sm font-bold text-[#141824] mb-4">
+          <h2 className="text-sm font-bold text-[#111318] mb-4">
             Registered Vehicles &amp; Customers
           </h2>
           <div className="overflow-x-auto">
@@ -334,7 +334,7 @@ export default function CustomersPage() {
                   customers.slice((custPage - 1) * 12, custPage * 12).map((c) => (
                   <tr key={c.id} className="hover:bg-slate-50">
                     <td className="py-3 pr-3">
-                      <div className="font-bold text-[#141824]">{c.vehicle_no}</div>
+                      <div className="font-bold text-[#111318]">{c.vehicle_no}</div>
                       <div className="text-[11px] text-slate-400">
                         {c.vehicle_model}
                       </div>
@@ -345,7 +345,7 @@ export default function CustomersPage() {
                     </td>
                     <td className="py-3 pr-3 font-semibold">{c.visits_count}</td>
                     <td className="py-3 pr-3 text-right">
-                      <div className="font-bold text-[#141824]">
+                      <div className="font-bold text-[#111318]">
                         {formatINR(c.total_spent)}
                       </div>
                       {Number(c.due_balance) > 0 && (
@@ -409,9 +409,9 @@ export default function CustomersPage() {
         </div>
 
         {/* Due for Service Reminders */}
-        <div className="lg:col-span-5 bg-[#141824] text-white rounded-3xl p-5">
+        <div className="lg:col-span-5 bg-[#111318] text-white rounded-3xl p-5">
           <div className="flex items-center gap-2 mb-4">
-            <CalendarClock className="w-5 h-5 text-[#FF4D15]" />
+            <CalendarClock className="w-5 h-5 text-[#7CB338]" />
             <h2 className="text-sm font-bold">Due for Next Service</h2>
           </div>
           <div className="space-y-3">
@@ -424,7 +424,7 @@ export default function CustomersPage() {
                 >
                   <div className="min-w-0">
                     <div className="text-xs font-bold truncate">
-                      {d.vehicle_no} · {d.customer_name}
+                      {d.vehicle_no} Â· {d.customer_name}
                     </div>
                     <div className="text-[11px] text-slate-400 mt-0.5">
                       Due:{" "}
@@ -459,11 +459,11 @@ export default function CustomersPage() {
           <div className="bg-white rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between mb-2 shrink-0">
               <div>
-                <h3 className="text-sm sm:text-base font-bold text-[#141824]">
+                <h3 className="text-sm sm:text-base font-bold text-[#111318]">
                   Collect Due Payment
                 </h3>
                 <p className="text-[11px] text-slate-500">
-                  {collectTarget.bill_no} · {collectTarget.customer_name} (Bal:{" "}
+                  {collectTarget.bill_no} Â· {collectTarget.customer_name} (Bal:{" "}
                   {formatINR(collectTarget.balance_amount)})
                 </p>
               </div>
@@ -478,7 +478,7 @@ export default function CustomersPage() {
               <div className="space-y-2.5 text-xs overflow-y-auto pr-1 flex-1">
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">
-                    Amount Received (₹) *
+                    Amount Received (â‚¹) *
                   </label>
                     <input
                     type="text"
@@ -509,7 +509,7 @@ export default function CustomersPage() {
                       onClick={() => setCollectMode(m)}
                       className={`py-2 rounded-xl font-bold uppercase ${
                         collectMode === m
-                          ? "bg-[#FF4D15] text-white"
+                          ? "bg-[#7CB338] text-white"
                           : "bg-slate-100 text-slate-700"
                       }`}
                     >
@@ -536,7 +536,7 @@ export default function CustomersPage() {
                 <button
                   type="submit"
                   disabled={collecting}
-                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white disabled:opacity-60"
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#7CB338] text-white disabled:opacity-60"
                 >
                   {collecting ? "Recording..." : "Record Payment"}
                 </button>
@@ -551,7 +551,7 @@ export default function CustomersPage() {
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-base font-bold text-[#141824]">Edit Customer</h3>
+              <h3 className="text-base font-bold text-[#111318]">Edit Customer</h3>
               <button
                 onClick={() => setEditCust(null)}
                 className="p-1.5 rounded-xl hover:bg-slate-100"
@@ -627,7 +627,7 @@ export default function CustomersPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white"
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#7CB338] text-white"
                 >
                   Save Changes
                 </button>

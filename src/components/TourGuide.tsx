@@ -6,18 +6,20 @@ import { X, ChevronRight, ChevronLeft, Sparkles, CheckCircle2 } from "lucide-rea
 
 interface CoachStep {
   target: string;
+  fallbackTarget?: string;
   route: string;
   section: string;
   title: string;
   description: string;
+  ownerOnly?: boolean;
 }
 
-const COACH_STEPS: CoachStep[] = [
+const ALL_COACH_STEPS: CoachStep[] = [
   {
     target: "dash-new-bill",
     route: "/",
     section: "Dashboard",
-    title: "Create a Bill Anytime",
+    title: "Welcome to Kiwi Automobile Software",
     description:
       "Click 'New bill +' here to open the fast Billing Counter for walk-in spare parts or completed bikes.",
   },
@@ -28,6 +30,7 @@ const COACH_STEPS: CoachStep[] = [
     title: "Close the Day at Closing Time",
     description:
       "At the end of the day, click 'Close the day' to tally Cash, UPI, Card, and Petty Cash expenses in one click.",
+    ownerOnly: true,
   },
   {
     target: "dash-waiting",
@@ -43,15 +46,16 @@ const COACH_STEPS: CoachStep[] = [
     section: "Job Cards",
     title: "Check-in a Bike (New Job Card)",
     description:
-      "When a bike arrives, click '+ New Job Card' to record customer phone, vehicle no, KM reading, damage notes & approx quote.",
+      "When a bike arrives, click '+ New Job Card' to record customer phone, vehicle no, fuel level, damage photos & signature.",
   },
   {
     target: "jc-issue-btn",
+    fallbackTarget: "jc-new-btn",
     route: "/job-cards",
     section: "Job Cards",
     title: "Issue Parts for a Mechanic",
     description:
-      "Click 'Issue Part (Mechanic)' when a mechanic asks for a spare part. Select the mechanic's name — stock deducts automatically!",
+      "Click 'Issue Part' when a mechanic asks for a spare part. Select the mechanic's name — stock deducts automatically!",
   },
   {
     target: "bill-import",
@@ -75,26 +79,28 @@ const COACH_STEPS: CoachStep[] = [
     section: "Billing Counter",
     title: "GST, Payment Mode & Save (F9)",
     description:
-      "Toggle GST / Non-GST, enter Discount, pick Cash / UPI / Card, toggle WhatsApp, and press F9 (Save and print) for A4 or 80mm receipt.",
+      "Toggle GST / Non-GST, enter Discount or Pay Later, pick Cash / UPI / Card, and press F9 (Save and print) for A4 or 80mm receipt.",
   },
   {
     target: "inv-add-btn",
     route: "/inventory",
     section: "Spare Parts",
-    title: "Add New Spare Parts & GST %",
+    title: "Add New Spare Parts & HSN/GST",
     description:
-      "Click '+ Add Part / Labour' to add new items with their own item-wise GST rate (5%, 12%, 18%, or 28%).",
+      "Click '+ Add Part / Labour' to add items with HSN code and item-wise GST rate (5%, 12%, 18%, or 28%).",
   },
   {
     target: "inv-stockin-btn",
+    fallbackTarget: "inv-add-btn",
     route: "/inventory",
     section: "Spare Parts",
-    title: "Add Stock (Stock-In)",
+    title: "Add Stock & Credit Purchases",
     description:
-      "When new stock arrives from your supplier, click 'Stock-In' on any part to add quantity and update buy price.",
+      "When new stock arrives from your dealer, click 'Stock-In' to add quantity and record cash or credit purchase.",
   },
   {
     target: "mech-cards",
+    fallbackTarget: "mech-add-btn",
     route: "/mechanics",
     section: "Mechanics Log",
     title: "Track Mechanic Parts Usage",
@@ -105,9 +111,9 @@ const COACH_STEPS: CoachStep[] = [
     target: "cust-search",
     route: "/customers",
     section: "Customers & Due",
-    title: "Search History & Send Reminders",
+    title: "Search History, Dues & Reminders",
     description:
-      "Search any Vehicle No or Mobile No to view past service bills, or send 1-click WhatsApp reminders for bikes due for service.",
+      "Search any Vehicle No or Mobile No to view past bills, collect pending dues, or send 1-click WhatsApp service reminders.",
   },
 ];
 
@@ -116,13 +122,18 @@ export const TOUR_DONE_KEY = "motokraft_tour_done";
 
 export function TourGuide({
   open,
+  role = "owner",
   onClose,
 }: {
   open: boolean;
+  role?: "owner" | "staff";
   onClose: () => void;
 }) {
   const router = useRouter();
   const pathname = usePathname();
+
+  const steps = ALL_COACH_STEPS.filter((s) => !s.ownerOnly || role === "owner");
+
   const [step, setStep] = useState<number>(() => {
     if (typeof window !== "undefined") {
       const saved = sessionStorage.getItem(TOUR_STORAGE_KEY);
@@ -132,8 +143,9 @@ export function TourGuide({
   });
   const [rect, setRect] = useState<DOMRect | null>(null);
 
-  const current = COACH_STEPS[step] || COACH_STEPS[0];
-  const isLast = step === COACH_STEPS.length - 1;
+  const safeStep = Math.min(step, steps.length - 1);
+  const current = steps[safeStep] || steps[0];
+  const isLast = safeStep === steps.length - 1;
 
   const finishTour = useCallback(() => {
     sessionStorage.removeItem(TOUR_STORAGE_KEY);
@@ -145,23 +157,23 @@ export function TourGuide({
 
   const goToStep = useCallback(
     (nextIdx: number) => {
-      const clamped = Math.max(0, Math.min(COACH_STEPS.length - 1, nextIdx));
+      const clamped = Math.max(0, Math.min(steps.length - 1, nextIdx));
       sessionStorage.setItem(TOUR_STORAGE_KEY, String(clamped));
       setStep(clamped);
-      const targetRoute = COACH_STEPS[clamped].route;
+      const targetRoute = steps[clamped].route;
       if (pathname !== targetRoute) {
         setRect(null);
         router.push(targetRoute);
       }
     },
-    [pathname, router]
+    [pathname, router, steps]
   );
 
-  // Navigate if needed & locate target element in DOM
+  // Navigate if needed & continuously watch DOM until target appears
   useEffect(() => {
     if (!open) return;
 
-    sessionStorage.setItem(TOUR_STORAGE_KEY, String(step));
+    sessionStorage.setItem(TOUR_STORAGE_KEY, String(safeStep));
 
     if (pathname !== current.route) {
       setRect(null);
@@ -169,51 +181,52 @@ export function TourGuide({
       return;
     }
 
-    let attempts = 0;
-    let rafId = 0;
-    let timerId: ReturnType<typeof setTimeout>;
+    let lastScrolledEl: Element | null = null;
 
-    const measure = () => {
-      const el = document.querySelector(`[data-tour="${current.target}"]`);
+    const isVisible = (candidate: Element | null): candidate is Element => {
+      if (!candidate) return false;
+      const r = candidate.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    };
+
+    const findAndMeasure = () => {
+      const primary = document.querySelector(`[data-tour="${current.target}"]`);
+      const fallback = current.fallbackTarget
+        ? document.querySelector(`[data-tour="${current.fallbackTarget}"]`)
+        : null;
+      const el = isVisible(primary) ? primary : isVisible(fallback) ? fallback : null;
+
       if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-        // Re-measure after smooth scroll settles
-        timerId = setTimeout(() => {
-          const r = el.getBoundingClientRect();
-          setRect(r);
-        }, 280);
-      } else if (attempts < 25) {
-        attempts += 1;
-        timerId = setTimeout(measure, 150);
-      } else {
-        setRect(null);
+        if (lastScrolledEl !== el) {
+          lastScrolledEl = el;
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          setTimeout(() => {
+            setRect(el.getBoundingClientRect());
+          }, 260);
+        } else {
+          setRect(el.getBoundingClientRect());
+        }
       }
     };
 
-    measure();
+    findAndMeasure();
+    const intervalId = setInterval(findAndMeasure, 220);
+    const observer = new MutationObserver(findAndMeasure);
+    observer.observe(document.body, { childList: true, subtree: true });
 
-    const onResizeOrScroll = () => {
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        const el = document.querySelector(`[data-tour="${current.target}"]`);
-        if (el) setRect(el.getBoundingClientRect());
-      });
-    };
-
-    window.addEventListener("resize", onResizeOrScroll);
-    window.addEventListener("scroll", onResizeOrScroll, true);
+    window.addEventListener("resize", findAndMeasure);
+    window.addEventListener("scroll", findAndMeasure, true);
 
     return () => {
-      clearTimeout(timerId);
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", onResizeOrScroll);
-      window.removeEventListener("scroll", onResizeOrScroll, true);
+      clearInterval(intervalId);
+      observer.disconnect();
+      window.removeEventListener("resize", findAndMeasure);
+      window.removeEventListener("scroll", findAndMeasure, true);
     };
-  }, [open, step, pathname, current.route, current.target, router]);
+  }, [open, safeStep, pathname, current.route, current.target, current.fallbackTarget, router]);
 
   if (!open) return null;
 
-  // Compute tooltip position safely within viewport
   const vw = typeof window !== "undefined" ? window.innerWidth : 1200;
   const vh = typeof window !== "undefined" ? window.innerHeight : 800;
   const cardWidth = Math.min(360, vw - 24);
@@ -224,12 +237,12 @@ export function TourGuide({
 
   if (rect) {
     const spaceBelow = vh - rect.bottom;
-    if (spaceBelow > 240) {
-      tooltipTop = rect.bottom + 16;
-    } else if (rect.top > 240) {
-      tooltipTop = Math.max(16, rect.top - 230);
+    if (spaceBelow > 250) {
+      tooltipTop = rect.bottom + 14;
+    } else if (rect.top > 250) {
+      tooltipTop = Math.max(16, rect.top - 240);
     } else {
-      tooltipTop = Math.max(16, Math.min(vh - 240, rect.top + 12));
+      tooltipTop = Math.max(16, Math.min(vh - 260, rect.top + 12));
     }
 
     tooltipLeft = Math.max(
@@ -239,21 +252,21 @@ export function TourGuide({
   }
 
   return (
-    <div className="fixed inset-0 z-50 pointer-events-none no-print">
+    <div className="fixed inset-0 z-[100] pointer-events-none no-print">
       {/* Spotlight Cutout */}
       {rect ? (
         <div
-          className="fixed rounded-2xl transition-all duration-300 pointer-events-none ring-4 ring-[#FF4D15] ring-offset-2 ring-offset-transparent"
+          className="fixed rounded-2xl transition-all duration-300 pointer-events-none ring-4 ring-[#7CB338] ring-offset-2 ring-offset-transparent"
           style={{
             top: rect.top - pad / 2,
             left: rect.left - pad / 2,
             width: rect.width + pad,
             height: rect.height + pad,
-            boxShadow: "0 0 0 9999px rgba(15, 23, 42, 0.62)",
+            boxShadow: "0 0 0 9999px rgba(15, 23, 42, 0.58)",
           }}
         />
       ) : (
-        <div className="fixed inset-0 bg-slate-950/60 transition-opacity" />
+        <div className="fixed inset-0 bg-slate-950/55 transition-opacity" />
       )}
 
       {/* Floating Coachmark Card */}
@@ -265,11 +278,11 @@ export function TourGuide({
           width: cardWidth,
         }}
       >
-        <div className="bg-[#131722] px-4 py-3 text-white flex items-center justify-between">
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#FF7A50]">
+        <div className="bg-[#0F1115] px-4 py-3 text-white flex items-center justify-between">
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#95C951]">
             <Sparkles className="w-3.5 h-3.5" />
             <span>
-              {step + 1} / {COACH_STEPS.length} · {current.section}
+              {safeStep + 1} / {steps.length} · {current.section}
             </span>
           </div>
           <button
@@ -283,13 +296,13 @@ export function TourGuide({
 
         <div className="h-1 bg-slate-100">
           <div
-            className="h-full bg-[#FF4D15] transition-all duration-300"
-            style={{ width: `${((step + 1) / COACH_STEPS.length) * 100}%` }}
+            className="h-full bg-[#7CB338] transition-all duration-300"
+            style={{ width: `${((safeStep + 1) / steps.length) * 100}%` }}
           />
         </div>
 
         <div className="p-4">
-          <h4 className="text-sm font-bold text-[#141824]">{current.title}</h4>
+          <h4 className="text-sm font-bold text-[#111318]">{current.title}</h4>
           <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
             {current.description}
           </p>
@@ -303,9 +316,9 @@ export function TourGuide({
             </button>
 
             <div className="flex items-center gap-1.5">
-              {step > 0 && (
+              {safeStep > 0 && (
                 <button
-                  onClick={() => goToStep(step - 1)}
+                  onClick={() => goToStep(safeStep - 1)}
                   className="inline-flex items-center gap-0.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
@@ -314,8 +327,8 @@ export function TourGuide({
               )}
               {!isLast ? (
                 <button
-                  onClick={() => goToStep(step + 1)}
-                  className="inline-flex items-center gap-0.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#FF4D15] hover:bg-[#E6410E] text-white"
+                  onClick={() => goToStep(safeStep + 1)}
+                  className="inline-flex items-center gap-0.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#7CB338] hover:bg-[#689A2C] text-white"
                 >
                   Next
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -323,10 +336,10 @@ export function TourGuide({
               ) : (
                 <button
                   onClick={finishTour}
-                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#131722] text-white"
+                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#0F1115] text-white"
                 >
                   Done
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#FF4D15]" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#7CB338]" />
                 </button>
               )}
             </div>

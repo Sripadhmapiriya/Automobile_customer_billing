@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -36,12 +36,12 @@ export function ConfirmModal({
           <div className="flex items-center gap-3">
             <div
               className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 ${
-                danger ? "bg-rose-100 text-rose-600" : "bg-[#FF4D15]/15 text-[#FF4D15]"
+                danger ? "bg-rose-100 text-rose-600" : "bg-[#7CB338]/15 text-[#7CB338]"
               }`}
             >
               <AlertTriangle className="w-4 h-4" />
             </div>
-            <h3 className="text-sm sm:text-base font-bold text-[#141824]">{title}</h3>
+            <h3 className="text-sm sm:text-base font-bold text-[#111318]">{title}</h3>
           </div>
           <button
             type="button"
@@ -70,7 +70,7 @@ export function ConfirmModal({
             className={`px-5 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer ${
               danger
                 ? "bg-rose-600 hover:bg-rose-700"
-                : "bg-[#FF4D15] hover:bg-[#E6410E]"
+                : "bg-[#7CB338] hover:bg-[#689A2C]"
             }`}
           >
             {confirmLabel}

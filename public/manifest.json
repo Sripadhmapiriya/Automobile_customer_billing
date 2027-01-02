@@ -1,16 +1,16 @@
 {
-  "name": "Motokraft — Bike Service & Billing",
-  "short_name": "Motokraft",
-  "description": "Job card, spare parts inventory, and GST billing for Motokraft Bike Service Centre",
+  "name": "Kiwi Automobile Software",
+  "short_name": "Kiwi Auto",
+  "description": "Job card, spare parts inventory, and GST billing — Kiwi Automobile Software",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#131722",
-  "theme_color": "#FF4D15",
+  "background_color": "#0F1115",
+  "theme_color": "#7CB338",
   "icons": [
     {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
     }
   ]
 }

@@ -113,7 +113,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#F4F5F9] flex items-center justify-center">
-        <MotokraftLoader label="Loading Motokraft workspace..." />
+        <MotokraftLoader label="Loading Kiwi Automobile Software..." />
       </div>
     );
   }
@@ -135,7 +135,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       .toUpperCase() || "MK";
 
   const sidebarContent = (
-    <div className="flex flex-col h-full max-h-screen bg-[#131722] text-white rounded-[24px] p-3.5 shadow-xl overflow-hidden">
+    <div className="flex flex-col h-full max-h-screen bg-[#0F1115] text-white rounded-[24px] p-3.5 shadow-xl overflow-hidden">
       {/* Brand */}
       <div className="px-2 pt-0.5 pb-3 border-b border-white/10 flex items-center justify-between shrink-0">
         <MotokraftLogo size={32} lightText />
@@ -162,7 +162,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => setMobileOpen(false)}
               className={`group flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-all duration-200 ${
                 active
-                  ? "bg-[#FF4D15] text-white shadow-md shadow-[#FF4D15]/25"
+                  ? "bg-[#7CB338] text-white shadow-md shadow-[#7CB338]/25"
                   : "text-slate-300 hover:bg-white/8 hover:text-white"
               }`}
             >
@@ -180,7 +180,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           sessionStorage.setItem(TOUR_STORAGE_KEY, "0");
           setTourOpen(true);
         }}
-        className="mb-2 flex items-center justify-center gap-2 w-full px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-[#FF8A65] border border-white/10 transition cursor-pointer shrink-0"
+        className="mb-2 flex items-center justify-center gap-2 w-full px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-[#A3D463] border border-white/10 transition cursor-pointer shrink-0"
       >
         <Compass className="w-4 h-4" />
         Interactive Tour Guide
@@ -189,7 +189,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* User Card */}
       <div className="pt-2.5 border-t border-white/10 flex items-center justify-between gap-2 px-1 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-full bg-[#FF4D15] flex items-center justify-center text-xs font-bold text-white shrink-0">
+          <div className="w-9 h-9 rounded-full bg-[#7CB338] flex items-center justify-center text-xs font-bold text-white shrink-0">
             {initials}
           </div>
           <div className="min-w-0">
@@ -250,7 +250,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               sessionStorage.setItem(TOUR_STORAGE_KEY, "0");
               setTourOpen(true);
             }}
-            className="p-2 rounded-xl bg-[#FF4D15]/10 text-[#FF4D15]"
+            className="p-2 rounded-xl bg-[#7CB338]/10 text-[#7CB338]"
             aria-label="Tour Guide"
           >
             <Compass className="w-5 h-5" />
@@ -266,13 +266,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3 font-bold text-lg">
                 !
               </div>
-              <h2 className="text-lg font-bold text-[#141824]">Not Permitted</h2>
+              <h2 className="text-lg font-bold text-[#111318]">Not Permitted</h2>
               <p className="text-xs text-slate-500 mt-1.5">
                 Only the Shop Owner can access Expenses, Day Close, and Shop Settings.
               </p>
               <Link
                 href="/"
-                className="inline-block mt-5 px-5 py-2.5 rounded-xl bg-[#FF4D15] text-white text-xs font-semibold"
+                className="inline-block mt-5 px-5 py-2.5 rounded-xl bg-[#7CB338] text-white text-xs font-semibold"
               >
                 Back to Dashboard
               </Link>
@@ -283,7 +283,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      <TourGuide open={tourOpen} onClose={() => setTourOpen(false)} />
+      <TourGuide open={tourOpen} role={user?.role} onClose={() => setTourOpen(false)} />
     </div>
   );
 }

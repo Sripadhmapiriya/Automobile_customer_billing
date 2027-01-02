@@ -95,7 +95,7 @@ export default function BillPrintPage() {
             <button
               onClick={() => setMode("a4")}
               className={`px-3.5 py-1 rounded-full text-xs font-semibold ${
-                mode === "a4" ? "bg-[#131722] text-white" : "text-slate-600"
+                mode === "a4" ? "bg-[#0F1115] text-white" : "text-slate-600"
               }`}
             >
               A4 / A5 Printer
@@ -103,7 +103,7 @@ export default function BillPrintPage() {
             <button
               onClick={() => setMode("thermal")}
               className={`px-3.5 py-1 rounded-full text-xs font-semibold ${
-                mode === "thermal" ? "bg-[#131722] text-white" : "text-slate-600"
+                mode === "thermal" ? "bg-[#0F1115] text-white" : "text-slate-600"
               }`}
             >
               80mm Thermal
@@ -124,7 +124,7 @@ export default function BillPrintPage() {
 
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#FF4D15] text-white text-xs font-semibold shadow-sm"
+            className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#7CB338] text-white text-xs font-semibold shadow-sm"
           >
             <Printer className="w-3.5 h-3.5" />
             Print Bill
@@ -165,7 +165,7 @@ export default function BillPrintPage() {
                 />
               )}
               <div className="text-left">
-                <div className="text-[15px] font-bold tracking-tight text-[#141824]">
+                <div className="text-[15px] font-bold tracking-tight text-[#111318]">
                   {settings?.shop_name || "Motokraft"}
                 </div>
                 <div className="text-[11px] font-medium text-slate-500">
@@ -180,14 +180,14 @@ export default function BillPrintPage() {
             </p>
           </div>
           <div className={mode === "thermal" ? "mt-2" : "text-right"}>
-            <div className="font-bold uppercase tracking-wider text-sm text-[#141824]">
+            <div className="font-bold uppercase tracking-wider text-sm text-[#111318]">
               {bill.status === "void"
                 ? "VOIDED INVOICE"
                 : bill.is_gst
                 ? "Tax Invoice"
                 : "Service Estimate"}
             </div>
-            <div className="font-semibold text-[#FF4D15] mt-0.5">{bill.bill_no}</div>
+            <div className="font-semibold text-[#7CB338] mt-0.5">{bill.bill_no}</div>
             {bill.status === "void" && bill.void_reason && (
               <div className="text-[10px] font-bold text-rose-600">
                 Reason: {bill.void_reason}
@@ -203,7 +203,7 @@ export default function BillPrintPage() {
         <div className="py-3 border-b border-dashed border-slate-200 flex flex-wrap justify-between gap-2">
           <div>
             <span className="text-slate-400">Customer: </span>
-            <strong className="text-[#141824]">{bill.customer_name}</strong>
+            <strong className="text-[#111318]">{bill.customer_name}</strong>
             {bill.customer_phone && (
               <span className="text-slate-500"> ({bill.customer_phone})</span>
             )}
@@ -211,7 +211,7 @@ export default function BillPrintPage() {
           {bill.vehicle_no && (
             <div>
               <span className="text-slate-400">Vehicle: </span>
-              <strong className="text-[#141824]">{bill.vehicle_no}</strong>
+              <strong className="text-[#111318]">{bill.vehicle_no}</strong>
               {bill.vehicle_model && (
                 <span className="text-slate-500"> · {bill.vehicle_model}</span>
               )}
@@ -228,7 +228,7 @@ export default function BillPrintPage() {
             </div>
             {items.map((it) => (
               <div key={it.id} className="py-1.5">
-                <div className="font-semibold text-[#141824] leading-snug">
+                <div className="font-semibold text-[#111318] leading-snug">
                   {it.item_name}
                 </div>
                 <div className="flex justify-between text-[10px] text-slate-600 mt-0.5">
@@ -236,7 +236,7 @@ export default function BillPrintPage() {
                     {it.qty} × {formatINR(it.unit_price)}
                     {bill.is_gst ? ` (GST ${it.gst_rate}%)` : ""}
                   </span>
-                  <span className="font-bold text-[#141824]">
+                  <span className="font-bold text-[#111318]">
                     {formatINR(it.line_total)}
                   </span>
                 </div>
@@ -258,7 +258,7 @@ export default function BillPrintPage() {
             <tbody className="divide-y divide-slate-100">
               {items.map((it) => (
                 <tr key={it.id}>
-                  <td className="py-2 pr-2 font-medium text-[#141824]">
+                  <td className="py-2 pr-2 font-medium text-[#111318]">
                     {it.item_name}
                   </td>
                   {bill.is_gst && (
@@ -306,7 +306,7 @@ export default function BillPrintPage() {
               <span>- {formatINR(bill.discount_amount)}</span>
             </div>
           )}
-          <div className="flex justify-between text-base font-bold text-[#141824] pt-1 border-t border-slate-200">
+          <div className="flex justify-between text-base font-bold text-[#111318] pt-1 border-t border-slate-200">
             <span>
               Grand Total (
               {bill.status === "void"

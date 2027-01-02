@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
@@ -45,7 +45,7 @@ export function SignaturePad({
     if (!ctx) return;
     canvas.setPointerCapture(e.pointerId);
     const { x, y } = getPos(e);
-    ctx.strokeStyle = "#131722";
+    ctx.strokeStyle = "#0F1115";
     ctx.lineWidth = 2.5;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -91,7 +91,7 @@ export function SignaturePad({
         <button
           type="button"
           onClick={clearPad}
-          className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-[#FF4D15]"
+          className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-[#7CB338]"
         >
           <RotateCcw className="w-3 h-3" />
           Clear

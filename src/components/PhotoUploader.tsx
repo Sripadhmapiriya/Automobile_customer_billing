@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React from "react";
 import { Camera, X } from "lucide-react";
@@ -51,8 +51,8 @@ export function PhotoUploader({
           Before-Service Damage Photos ({photos.length}/{max})
         </label>
         {photos.length < max && (
-          <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#131722] text-white text-[11px] font-semibold cursor-pointer hover:bg-slate-800">
-            <Camera className="w-3 h-3 text-[#FF7A50]" />
+          <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0F1115] text-white text-[11px] font-semibold cursor-pointer hover:bg-slate-800">
+            <Camera className="w-3 h-3 text-[#95C951]" />
             Add Photo
             <input
               type="file"

@@ -1,7 +1,7 @@
 import React from "react";
 
 export function MotokraftLogo({
-  size = 36,
+  size = 38,
   showText = true,
   lightText = true,
 }: {
@@ -10,40 +10,31 @@ export function MotokraftLogo({
   lightText?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-3 select-none">
-      <svg
+    <div className="flex items-center gap-2.5 select-none">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/logo.png"
+        alt="Kiwi Automobile Software"
         width={size}
         height={size}
-        viewBox="0 0 48 48"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="shrink-0"
-      >
-        <rect width="48" height="48" rx="14" fill="#FF4D15" />
-        <path
-          d="M11 33V15L19.5 24.5L24 18L28.5 24.5L37 15V33"
-          stroke="#FFFFFF"
-          strokeWidth="3.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="24" cy="34.5" r="2.5" fill="#131722" />
-      </svg>
+        style={{ width: size, height: size }}
+        className="object-contain shrink-0"
+      />
       {showText && (
         <div className="leading-tight">
           <div
-            className={`text-[15px] font-bold tracking-tight ${
-              lightText ? "text-white" : "text-[#141824]"
+            className={`text-[16px] font-extrabold tracking-tight ${
+              lightText ? "text-white" : "text-[#111318]"
             }`}
           >
-            Motokraft
+            Kiwi <span className="text-[#7CB338]">Auto</span>
           </div>
           <div
-            className={`text-[11px] font-medium ${
+            className={`text-[10px] font-semibold uppercase tracking-wider ${
               lightText ? "text-slate-400" : "text-slate-500"
             }`}
           >
-            Service &amp; Billing
+            Automobile Software
           </div>
         </div>
       )}

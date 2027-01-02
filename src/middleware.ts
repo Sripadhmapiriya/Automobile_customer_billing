@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/manifest.json", "/icon.svg"];
+const PUBLIC_PATHS = ["/login", "/manifest.json", "/icon.svg", "/logo.png", "/logo.jpg", "/kiwi-banner.jpg"];
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -8,6 +8,7 @@ export function middleware(req: NextRequest) {
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
+    /\.(png|jpg|jpeg|gif|webp|svg|ico|css|js)$/i.test(pathname) ||
     PUBLIC_PATHS.some((p) => pathname === p)
   ) {
     return NextResponse.next();

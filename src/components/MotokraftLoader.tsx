@@ -1,7 +1,7 @@
 import React from "react";
 
 export function MotokraftLoader({
-  label = "Loading Motokraft...",
+  label = "Loading Kiwi Automobile Software...",
 }: {
   label?: string;
 }) {
@@ -20,7 +20,7 @@ export function MotokraftLoader({
             y1="26"
             x2="28"
             y2="26"
-            stroke="#FF4D15"
+            stroke="#7CB338"
             strokeWidth="2.5"
             strokeLinecap="round"
             className="animate-pulse"
@@ -50,8 +50,8 @@ export function MotokraftLoader({
               style={{ transformOrigin: "44px 56px" }}
               className="animate-spin [animation-duration:0.65s]"
             >
-              <circle cx="44" cy="56" r="14" stroke="#131722" strokeWidth="4" />
-              <circle cx="44" cy="56" r="4.5" fill="#FF4D15" />
+              <circle cx="44" cy="56" r="14" stroke="#0F1115" strokeWidth="4" />
+              <circle cx="44" cy="56" r="4.5" fill="#7CB338" />
               <path
                 d="M44 42 V70 M30 56 H58 M34 46 L54 66 M54 46 L34 66"
                 stroke="#64748B"
@@ -64,8 +64,8 @@ export function MotokraftLoader({
               style={{ transformOrigin: "118px 56px" }}
               className="animate-spin [animation-duration:0.65s]"
             >
-              <circle cx="118" cy="56" r="14" stroke="#131722" strokeWidth="4" />
-              <circle cx="118" cy="56" r="4.5" fill="#FF4D15" />
+              <circle cx="118" cy="56" r="14" stroke="#0F1115" strokeWidth="4" />
+              <circle cx="118" cy="56" r="4.5" fill="#7CB338" />
               <path
                 d="M118 42 V70 M104 56 H132 M108 46 L128 66 M128 46 L108 66"
                 stroke="#64748B"
@@ -76,7 +76,7 @@ export function MotokraftLoader({
             {/* Frame & Exhaust */}
             <path
               d="M44 56 L70 56 L86 34 L106 34 L118 56"
-              stroke="#131722"
+              stroke="#0F1115"
               strokeWidth="4"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -91,13 +91,13 @@ export function MotokraftLoader({
             {/* Coral Fuel Tank */}
             <path
               d="M68 35 C74 26 90 26 96 34 L86 44 L66 44 Z"
-              fill="#FF4D15"
+              fill="#7CB338"
             />
 
             {/* Seat & Handlebar */}
             <path
               d="M48 38 L68 38 M100 24 L108 34"
-              stroke="#131722"
+              stroke="#0F1115"
               strokeWidth="4"
               strokeLinecap="round"
             />

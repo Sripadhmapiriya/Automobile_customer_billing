@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState } from "react";
 import {
@@ -167,8 +167,8 @@ export default function SettingsPage() {
   return (
     <AppShell>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#141824]">
-          Shop &amp; Bill <span className="text-[#FF4D15]">Customization</span>
+        <h1 className="text-2xl font-bold text-[#111318]">
+          Shop &amp; Bill <span className="text-[#7CB338]">Customization</span>
         </h1>
         <p className="text-xs text-slate-500 mt-0.5">
           Customize your bill logo, shop name, address, GSTIN, and preview how your A4 or 80mm thermal bill looks live.
@@ -181,7 +181,7 @@ export default function SettingsPage() {
           onSubmit={saveSettings}
           className="lg:col-span-6 bg-white rounded-3xl p-6 border border-slate-200/80 space-y-4 text-xs"
         >
-          <h2 className="text-sm font-bold text-[#141824]">
+          <h2 className="text-sm font-bold text-[#111318]">
             Bill Logo &amp; Shop Details
           </h2>
 
@@ -199,7 +199,7 @@ export default function SettingsPage() {
                 <MotokraftLogo size={42} showText={false} lightText={false} />
               )}
               <div>
-                <div className="font-bold text-[#141824]">Invoice Logo</div>
+                <div className="font-bold text-[#111318]">Invoice Logo</div>
                 <div className="text-[11px] text-slate-500">
                   PNG, JPG, or SVG (shown on printed bills)
                 </div>
@@ -207,8 +207,8 @@ export default function SettingsPage() {
             </div>
 
             <div className="flex items-center gap-2">
-              <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#131722] text-white font-semibold cursor-pointer hover:bg-slate-800">
-                <Upload className="w-3.5 h-3.5 text-[#FF7A50]" />
+              <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0F1115] text-white font-semibold cursor-pointer hover:bg-slate-800">
+                <Upload className="w-3.5 h-3.5 text-[#95C951]" />
                 Upload Logo
                 <input
                   type="file"
@@ -323,7 +323,7 @@ export default function SettingsPage() {
 
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FF4D15] text-white font-semibold hover:bg-[#E6410E]"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7CB338] text-white font-semibold hover:bg-[#689A2C]"
             >
               <Save className="w-4 h-4" />
               Save Settings
@@ -332,10 +332,10 @@ export default function SettingsPage() {
         </form>
 
         {/* Right: Live Bill Preview */}
-        <div className="lg:col-span-6 bg-[#141824] rounded-3xl p-5 flex flex-col">
+        <div className="lg:col-span-6 bg-[#111318] rounded-3xl p-5 flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2 text-white text-sm font-bold">
-              <Eye className="w-4 h-4 text-[#FF4D15]" />
+              <Eye className="w-4 h-4 text-[#7CB338]" />
               Live Bill Preview
             </div>
             <div className="inline-flex bg-white/10 p-1 rounded-full">
@@ -344,7 +344,7 @@ export default function SettingsPage() {
                 onClick={() => setPreviewMode("a4")}
                 className={`px-3 py-1 rounded-full text-[11px] font-semibold transition ${
                   previewMode === "a4"
-                    ? "bg-[#FF4D15] text-white"
+                    ? "bg-[#7CB338] text-white"
                     : "text-slate-300"
                 }`}
               >
@@ -355,7 +355,7 @@ export default function SettingsPage() {
                 onClick={() => setPreviewMode("thermal")}
                 className={`px-3 py-1 rounded-full text-[11px] font-semibold transition ${
                   previewMode === "thermal"
-                    ? "bg-[#FF4D15] text-white"
+                    ? "bg-[#7CB338] text-white"
                     : "text-slate-300"
                 }`}
               >
@@ -366,7 +366,7 @@ export default function SettingsPage() {
 
           <div className="flex-1 flex items-start justify-center overflow-auto py-2">
             <div
-              className={`bg-white text-[#141824] shadow-xl transition-all ${
+              className={`bg-white text-[#111318] shadow-xl transition-all ${
                 previewMode === "thermal"
                   ? "w-[290px] p-4 font-mono text-[10px] rounded-xl"
                   : "w-full p-6 text-xs rounded-2xl"
@@ -416,13 +416,13 @@ export default function SettingsPage() {
                   <p className="text-slate-500 mt-1.5">{settings.address}</p>
                   <p className="text-slate-500">
                     {settings.phone}
-                    {settings.gstin ? ` · GSTIN: ${settings.gstin}` : ""}
+                    {settings.gstin ? ` Â· GSTIN: ${settings.gstin}` : ""}
                   </p>
                 </div>
 
                 <div className={previewMode === "thermal" ? "mt-2" : "text-right"}>
                   <div className="font-bold uppercase">Tax Invoice</div>
-                  <div className="font-semibold text-[#FF4D15]">
+                  <div className="font-semibold text-[#7CB338]">
                     MK-2027-0001
                   </div>
                 </div>
@@ -432,17 +432,17 @@ export default function SettingsPage() {
               <div className="py-3 space-y-1.5 border-b border-dashed border-slate-200">
                 <div className="flex justify-between">
                   <span>1x Motul 10W30 Engine Oil (18%)</span>
-                  <span className="font-semibold">₹495.60</span>
+                  <span className="font-semibold">â‚¹495.60</span>
                 </div>
                 <div className="flex justify-between">
                   <span>1x General Service Labour (18%)</span>
-                  <span className="font-semibold">₹531.00</span>
+                  <span className="font-semibold">â‚¹531.00</span>
                 </div>
               </div>
 
               <div className="pt-2.5 flex justify-between font-bold text-sm">
                 <span>Grand Total (UPI)</span>
-                <span>₹1,026.60</span>
+                <span>â‚¹1,026.60</span>
               </div>
 
               <div className="mt-4 pt-2 border-t border-slate-100 text-center text-[10px] text-slate-500">
@@ -456,7 +456,7 @@ export default function SettingsPage() {
       {/* User Management */}
       <div className="bg-white rounded-3xl p-6 border border-slate-200/80 grid md:grid-cols-2 gap-6 text-xs">
         <div>
-          <h2 className="text-sm font-bold text-[#141824] mb-3">
+          <h2 className="text-sm font-bold text-[#111318] mb-3">
             Staff &amp; Owner Accounts
           </h2>
           <div className="space-y-2">
@@ -466,7 +466,7 @@ export default function SettingsPage() {
                 className="flex flex-wrap items-center justify-between gap-2 bg-[#F4F5F9] px-3.5 py-2.5 rounded-xl"
               >
                 <div>
-                  <div className="font-bold text-[#141824]">
+                  <div className="font-bold text-[#111318]">
                     {u.name}{" "}
                     {!u.active && (
                       <span className="text-[10px] text-rose-600">(Disabled)</span>
@@ -478,7 +478,7 @@ export default function SettingsPage() {
                   <button
                     type="button"
                     onClick={() => toggleUserRole(u)}
-                    className="px-2.5 py-1 rounded-full bg-[#131722] text-white text-[10px] font-semibold uppercase hover:bg-slate-800"
+                    className="px-2.5 py-1 rounded-full bg-[#0F1115] text-white text-[10px] font-semibold uppercase hover:bg-slate-800"
                     title="Click to switch role"
                   >
                     {u.role}
@@ -504,7 +504,7 @@ export default function SettingsPage() {
         </div>
 
         <form onSubmit={addUser} className="space-y-2.5">
-          <div className="font-bold text-[#141824] text-sm">Add New Login</div>
+          <div className="font-bold text-[#111318] text-sm">Add New Login</div>
           <input
             required
             placeholder="Full Name"
@@ -542,7 +542,7 @@ export default function SettingsPage() {
           </div>
           <button
             type="submit"
-            className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#131722] text-white font-semibold hover:bg-slate-800"
+            className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#0F1115] text-white font-semibold hover:bg-slate-800"
           >
             <UserPlus className="w-3.5 h-3.5" />
             Create User

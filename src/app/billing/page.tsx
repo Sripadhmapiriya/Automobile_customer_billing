@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -352,11 +352,11 @@ function BillingContent() {
         return;
       }
       if (discNum < 0 || discNum > subtotal + gstTotal) {
-        setErrorMsg("Discount must be between ₹0 and the bill total.");
+        setErrorMsg("Discount must be between â‚¹0 and the bill total.");
         return;
       }
       if (paidNum < 0 || paidNum > grandTotal) {
-        setErrorMsg("Amount received must be between ₹0 and Grand Total.");
+        setErrorMsg("Amount received must be between â‚¹0 and Grand Total.");
         return;
       }
       if (balanceDue > 0 && !isValidPhone(customerPhone)) {
@@ -496,15 +496,15 @@ function BillingContent() {
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="px-4 py-1.5 rounded-full bg-[#131722] text-white text-xs font-bold">
-            {jobCardId ? `Job Card Bill` : `New Counter Bill`} · {cart.length} items
+          <div className="px-4 py-1.5 rounded-full bg-[#0F1115] text-white text-xs font-bold">
+            {jobCardId ? `Job Card Bill` : `New Counter Bill`} Â· {cart.length} items
           </div>
           <button
             data-tour="bill-import"
             onClick={() => setShowJobModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-[#141824] hover:border-[#FF4D15] transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-[#111318] hover:border-[#7CB338] transition cursor-pointer"
           >
-            <Wrench className="w-3.5 h-3.5 text-[#FF4D15]" />
+            <Wrench className="w-3.5 h-3.5 text-[#7CB338]" />
             Import Job Card ({openJobs.length})
           </button>
         </div>
@@ -543,9 +543,9 @@ function BillingContent() {
           {/* F2 Search Bar */}
           <div
             data-tour="bill-search"
-            className="relative bg-white rounded-2xl border-2 border-[#FF4D15] shadow-xs flex items-center px-4 py-2.5"
+            className="relative bg-white rounded-2xl border-2 border-[#7CB338] shadow-xs flex items-center px-4 py-2.5"
           >
-            <Search className="w-4 h-4 text-[#FF4D15] mr-3 shrink-0" />
+            <Search className="w-4 h-4 text-[#7CB338] mr-3 shrink-0" />
             <input
               ref={partSearchRef}
               type="text"
@@ -559,7 +559,7 @@ function BillingContent() {
                 }
               }}
               placeholder="Search spare part, SKU, or labour (e.g. Engine Oil, Brake Pad)..."
-              className="w-full text-sm focus:outline-none text-[#141824]"
+              className="w-full text-sm focus:outline-none text-[#111318]"
             />
             <span className="text-[11px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md ml-2">
               F2
@@ -570,7 +570,7 @@ function BillingContent() {
           <div className="bg-white rounded-3xl p-4 md:p-5 border border-slate-200/80 min-h-[190px]">
             {cart.length === 0 ? (
               <div className="py-10 text-center">
-                <p className="text-sm font-bold text-[#141824]">
+                <p className="text-sm font-bold text-[#111318]">
                   Add the first part or service
                 </p>
                 <p className="text-xs text-slate-400 mt-1">
@@ -597,7 +597,7 @@ function BillingContent() {
                       return (
                         <tr key={idx}>
                           <td className="py-2.5 pr-3">
-                            <div className="font-semibold text-[#141824]">
+                            <div className="font-semibold text-[#111318]">
                               {item.item_name}
                             </div>
                             {item.mechanic_name && (
@@ -610,7 +610,7 @@ function BillingContent() {
                             <div className="inline-flex items-center gap-1.5 bg-slate-100 rounded-lg px-1.5 py-0.5">
                               <button
                                 onClick={() => updateQty(idx, -1)}
-                                className="p-0.5 hover:text-[#FF4D15]"
+                                className="p-0.5 hover:text-[#7CB338]"
                               >
                                 <Minus className="w-3 h-3" />
                               </button>
@@ -619,7 +619,7 @@ function BillingContent() {
                               </span>
                               <button
                                 onClick={() => updateQty(idx, 1)}
-                                className="p-0.5 hover:text-[#FF4D15]"
+                                className="p-0.5 hover:text-[#7CB338]"
                               >
                                 <Plus className="w-3 h-3" />
                               </button>
@@ -631,7 +631,7 @@ function BillingContent() {
                           <td className="py-2.5 pr-3 text-slate-500">
                             {isGst ? `${item.gst_rate}%` : "0%"}
                           </td>
-                          <td className="py-2.5 text-right font-bold text-[#141824]">
+                          <td className="py-2.5 text-right font-bold text-[#111318]">
                             {formatINR(base + gstAmt)}
                           </td>
                           <td className="py-2.5 text-right">
@@ -653,7 +653,7 @@ function BillingContent() {
 
           {/* Quick Add Section */}
           <div>
-            <div className="text-xs font-bold text-[#141824] mb-2">Quick add</div>
+            <div className="text-xs font-bold text-[#111318] mb-2">Quick add</div>
             <div className="flex flex-wrap gap-1.5 mb-3">
               {CATEGORIES.map((cat) => (
                 <button
@@ -664,7 +664,7 @@ function BillingContent() {
                   }}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
                     activeCat === cat
-                      ? "bg-[#131722] text-white"
+                      ? "bg-[#0F1115] text-white"
                       : "bg-white text-slate-600 border border-slate-200 hover:border-slate-300"
                   }`}
                 >
@@ -690,16 +690,16 @@ function BillingContent() {
                     <button
                       key={p.id}
                       onClick={() => addPartToCart(p)}
-                      className="text-left bg-white hover:border-[#FF4D15] border border-slate-200/80 rounded-2xl p-3 transition group card-hover active:scale-[0.97] cursor-pointer"
+                      className="text-left bg-white hover:border-[#7CB338] border border-slate-200/80 rounded-2xl p-3 transition group card-hover active:scale-[0.97] cursor-pointer"
                     >
                       <div className="text-[10px] font-semibold text-slate-400">
-                        {p.category} · GST {p.gst_rate}%
+                        {p.category} Â· GST {p.gst_rate}%
                       </div>
-                      <div className="text-xs font-bold text-[#141824] mt-0.5 line-clamp-2 group-hover:text-[#FF4D15]">
+                      <div className="text-xs font-bold text-[#111318] mt-0.5 line-clamp-2 group-hover:text-[#7CB338]">
                         {p.name}
                       </div>
                       <div className="flex items-center justify-between mt-2">
-                        <span className="text-xs font-bold text-[#141824]">
+                        <span className="text-xs font-bold text-[#111318]">
                           {formatINR(p.sell_price)}
                         </span>
                         {!p.is_service && (
@@ -743,10 +743,10 @@ function BillingContent() {
           </div>
         </div>
 
-        {/* Right 4 Cols — Dark Obsidian Checkout Panel */}
+        {/* Right 4 Cols â€” Dark Obsidian Checkout Panel */}
         <div
           data-tour="bill-checkout"
-          className="lg:col-span-4 bg-[#141824] text-white rounded-3xl p-5 shadow-xl sticky top-4 space-y-3.5"
+          className="lg:col-span-4 bg-[#111318] text-white rounded-3xl p-5 shadow-xl sticky top-4 space-y-3.5"
         >
           {/* Customer / Vehicle Inputs */}
           {prefilling ? (
@@ -768,7 +768,7 @@ function BillingContent() {
                 setCustomerName(e.target.value);
               }}
               placeholder="Customer name (F3)"
-              className="w-full bg-white/8 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-[#FF4D15]"
+              className="w-full bg-white/8 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-[#7CB338]"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -780,7 +780,7 @@ function BillingContent() {
                   setCustomerPhone(e.target.value.replace(/\D/g, "").slice(0, 10));
                 }}
                 placeholder="10-digit Mobile"
-                className="w-full bg-white/8 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-[#FF4D15]"
+                className="w-full bg-white/8 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-[#7CB338]"
               />
               <input
                 type="text"
@@ -792,7 +792,7 @@ function BillingContent() {
                   );
                 }}
                 placeholder="Vehicle No (TN09...)"
-                className="w-full bg-white/8 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-400 uppercase focus:outline-none focus:border-[#FF4D15]"
+                className="w-full bg-white/8 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-400 uppercase focus:outline-none focus:border-[#7CB338]"
               />
             </div>
           </div>
@@ -805,13 +805,13 @@ function BillingContent() {
                 type="checkbox"
                 checked={isGst}
                 onChange={(e) => setIsGst(e.target.checked)}
-                className="accent-[#FF4D15] w-4 h-4"
+                className="accent-[#7CB338] w-4 h-4"
               />
               <span className="font-semibold">Include Item-wise GST</span>
             </label>
 
             <div className="flex items-center gap-1.5">
-              <span className="text-slate-400">Disc ₹</span>
+              <span className="text-slate-400">Disc â‚¹</span>
               <input
                 type="number"
                 min="0"
@@ -890,7 +890,7 @@ function BillingContent() {
                       }
                     }
                   }}
-                  className="w-24 bg-white/10 rounded-lg px-2 py-1 text-right font-bold focus:outline-none focus:ring-1 focus:ring-[#FF4D15]"
+                  className="w-24 bg-white/10 rounded-lg px-2 py-1 text-right font-bold focus:outline-none focus:ring-1 focus:ring-[#7CB338]"
                 />
               </div>
             </div>
@@ -911,7 +911,7 @@ function BillingContent() {
                 onClick={() => setPaymentMode(mode)}
                 className={`py-2 rounded-xl text-xs font-bold uppercase transition cursor-pointer ${
                   paymentMode === mode
-                    ? "bg-[#FF4D15] text-white"
+                    ? "bg-[#7CB338] text-white"
                     : "bg-white/10 text-slate-300 hover:bg-white/15"
                 }`}
               >
@@ -930,7 +930,7 @@ function BillingContent() {
               type="checkbox"
               checked={sendWhatsApp}
               onChange={(e) => setSendWhatsApp(e.target.checked)}
-              className="accent-[#FF4D15] w-4 h-4"
+              className="accent-[#7CB338] w-4 h-4"
             />
           </label>
 
@@ -945,7 +945,7 @@ function BillingContent() {
             type="button"
             disabled={saving}
             onClick={() => handleSave("paid", true)}
-            className="btn-shimmer w-full py-3.5 rounded-2xl bg-[#FF4D15] hover:bg-[#E6410E] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#FF4D15]/30 transition disabled:opacity-60 cursor-pointer"
+            className="btn-shimmer w-full py-3.5 rounded-2xl bg-[#7CB338] hover:bg-[#689A2C] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#7CB338]/30 transition disabled:opacity-60 cursor-pointer"
           >
             <Printer className="w-4 h-4" />
             {saving ? "Saving..." : "Save and print"}
@@ -970,7 +970,7 @@ function BillingContent() {
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl max-h-[80vh] flex flex-col">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-bold text-[#141824]">
+              <h3 className="text-base font-bold text-[#111318]">
                 Import Open Job Card
               </h3>
               <button
@@ -985,17 +985,17 @@ function BillingContent() {
                 <button
                   key={jc.id}
                   onClick={() => importJobCard(jc)}
-                  className="w-full text-left p-3.5 rounded-2xl border border-slate-200 hover:border-[#FF4D15] transition"
+                  className="w-full text-left p-3.5 rounded-2xl border border-slate-200 hover:border-[#7CB338] transition"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#FF4D15]">
-                      {jc.job_no} · {jc.vehicle_no}
+                    <span className="text-xs font-bold text-[#7CB338]">
+                      {jc.job_no} Â· {jc.vehicle_no}
                     </span>
                     <span className="text-[11px] font-semibold capitalize bg-slate-100 px-2 py-0.5 rounded-full">
                       {jc.status.replace("_", " ")}
                     </span>
                   </div>
-                  <div className="text-xs font-semibold text-[#141824] mt-1">
+                  <div className="text-xs font-semibold text-[#111318] mt-1">
                     {jc.customer_name} ({jc.customer_phone})
                   </div>
                   <div className="text-[11px] text-slate-500 mt-0.5">
@@ -1018,7 +1018,7 @@ function BillingContent() {
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3">
           <div className="bg-white rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between mb-3 shrink-0">
-              <h3 className="text-base font-bold text-[#141824]">Held Bills</h3>
+              <h3 className="text-base font-bold text-[#111318]">Held Bills</h3>
               <button
                 onClick={() => setShowHeldModal(false)}
                 className="p-1.5 rounded-xl hover:bg-slate-100"
@@ -1031,18 +1031,18 @@ function BillingContent() {
                 <button
                   key={hb.id}
                   onClick={() => restoreHeldBill(hb)}
-                  className="w-full text-left p-3.5 rounded-2xl border border-slate-200 hover:border-[#FF4D15]"
+                  className="w-full text-left p-3.5 rounded-2xl border border-slate-200 hover:border-[#7CB338]"
                 >
                   <div className="flex justify-between text-xs font-bold">
                     <span>{hb.customer_name}</span>
-                    <span className="text-[#FF4D15]">
+                    <span className="text-[#7CB338]">
                       {formatINR(hb.grand_total)}
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-500 mt-0.5">
-                    {hb.vehicle_no || "Walk-in"} · {hb.items?.length || 0} items
+                    {hb.vehicle_no || "Walk-in"} Â· {hb.items?.length || 0} items
                     {Number(hb.discount_amount) > 0
-                      ? ` · Disc ${formatINR(hb.discount_amount)}`
+                      ? ` Â· Disc ${formatINR(hb.discount_amount)}`
                       : ""}
                   </div>
                 </button>
@@ -1062,7 +1062,7 @@ function BillingContent() {
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-bold text-[#141824]">
+              <h3 className="text-base font-bold text-[#111318]">
                 Recent Bills
               </h3>
               <button
@@ -1080,7 +1080,7 @@ function BillingContent() {
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-[#FF4D15]">
+                      <span className="font-bold text-[#7CB338]">
                         {rb.bill_no}
                       </span>
                       <span
@@ -1096,11 +1096,11 @@ function BillingContent() {
                       </span>
                     </div>
                     <div className="text-slate-600 mt-0.5">
-                      {rb.customer_name} {rb.vehicle_no ? `· ${rb.vehicle_no}` : ""}
+                      {rb.customer_name} {rb.vehicle_no ? `Â· ${rb.vehicle_no}` : ""}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-[#141824]">
+                    <span className="font-bold text-[#111318]">
                       {formatINR(rb.grand_total)}
                     </span>
                     <button
@@ -1133,7 +1133,7 @@ function BillingContent() {
       {voidTarget && (
         <div className="fixed inset-0 z-[95] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3">
           <div className="bg-white rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl max-h-[85vh] flex flex-col">
-            <h3 className="text-base font-bold text-[#141824] shrink-0">
+            <h3 className="text-base font-bold text-[#111318] shrink-0">
               Void Bill {voidTarget.bill_no}?
             </h3>
             <p className="text-xs text-slate-500 mt-1 shrink-0">

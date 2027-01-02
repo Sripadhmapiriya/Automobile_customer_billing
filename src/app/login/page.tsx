@@ -68,11 +68,11 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen md:h-screen relative overflow-x-hidden md:overflow-hidden bg-[#F5F6FA] text-[#141824] flex flex-col justify-between p-4 md:px-8 md:py-5">
+    <div className="min-h-screen md:h-screen relative overflow-x-hidden md:overflow-hidden bg-[#F5F6FA] text-[#111318] flex flex-col justify-between p-4 md:px-8 md:py-5">
       {/* Soft Light Studio Radial Tints */}
       <div
         className="pointer-events-none absolute -top-32 -left-32 w-[520px] h-[520px] rounded-full opacity-35 blur-[110px] animate-float-slow"
-        style={{ background: "radial-gradient(circle, #FF4D15 0%, transparent 70%)" }}
+        style={{ background: "radial-gradient(circle, #7CB338 0%, transparent 70%)" }}
       />
       <div
         className="pointer-events-none absolute -bottom-32 -right-24 w-[480px] h-[480px] rounded-full opacity-25 blur-[120px] animate-float-slow"
@@ -102,7 +102,7 @@ export default function LoginPage() {
       >
         <circle cx="60" cy="60" r="52" stroke="currentColor" strokeWidth="6" />
         <circle cx="60" cy="60" r="38" stroke="currentColor" strokeWidth="2" strokeDasharray="6 6" />
-        <circle cx="60" cy="60" r="12" stroke="#FF4D15" strokeWidth="4" />
+        <circle cx="60" cy="60" r="12" stroke="#7CB338" strokeWidth="4" />
         <path
           d="M60 8 V112 M8 60 H112 M23 23 L97 97 M97 23 L23 97"
           stroke="currentColor"
@@ -122,7 +122,7 @@ export default function LoginPage() {
           strokeWidth="4"
           strokeLinejoin="round"
         />
-        <circle cx="34" cy="84" r="2.5" fill="#FF4D15" />
+        <circle cx="34" cy="84" r="2.5" fill="#7CB338" />
       </svg>
 
       {/* 3. Bottom-Left Piston / Spark Plug SVG */}
@@ -135,8 +135,8 @@ export default function LoginPage() {
         <rect x="44" y="18" width="32" height="16" rx="4" stroke="currentColor" strokeWidth="3.5" />
         <path d="M40 34 H80 V58 H40 Z" stroke="currentColor" strokeWidth="3.5" />
         <path d="M52 58 V90 M68 58 V90" stroke="currentColor" strokeWidth="3.5" />
-        <circle cx="60" cy="96" r="10" stroke="#FF4D15" strokeWidth="3.5" />
-        <path d="M46 42 H74 M46 50 H74" stroke="#FF4D15" strokeWidth="2.5" />
+        <circle cx="60" cy="96" r="10" stroke="#7CB338" strokeWidth="3.5" />
+        <path d="M46 42 H74 M46 50 H74" stroke="#7CB338" strokeWidth="2.5" />
       </svg>
 
       {/* 4. Bottom-Right Speedometer Dial SVG */}
@@ -153,12 +153,12 @@ export default function LoginPage() {
         />
         <path
           d="M35 88 A44 44 0 0 1 102 52"
-          stroke="#FF4D15"
+          stroke="#7CB338"
           strokeWidth="4"
           strokeLinecap="round"
           strokeDasharray="6 6"
         />
-        <line x1="70" y1="75" x2="100" y2="45" stroke="#FF4D15" strokeWidth="4" strokeLinecap="round" />
+        <line x1="70" y1="75" x2="100" y2="45" stroke="#7CB338" strokeWidth="4" strokeLinecap="round" />
         <circle cx="70" cy="75" r="7" fill="currentColor" />
       </svg>
 
@@ -175,15 +175,15 @@ export default function LoginPage() {
       <main className="relative z-10 w-full max-w-[440px] mx-auto my-2 animate-page-enter">
         {/* Animated Bike Riding Above Console */}
         <div className="flex flex-col items-center mb-2.5 animate-stagger stagger-1">
-          <MotorcycleAnimatedSvg className="w-20 h-11 text-[#131722]" />
-          <div className="w-44 h-[2px] bg-gradient-to-r from-transparent via-[#FF4D15] to-transparent mt-0.5" />
+          <MotorcycleAnimatedSvg className="w-20 h-11 text-[#0F1115]" />
+          <div className="w-44 h-[2px] bg-gradient-to-r from-transparent via-[#7CB338] to-transparent mt-0.5" />
         </div>
 
         {/* Sleek Dark Console Card */}
-        <div className="bg-[#131722] text-white rounded-[28px] p-5 md:p-6 shadow-[0_25px_60px_-15px_rgba(19,23,34,0.35)] border border-slate-800">
+        <div className="bg-[#0F1115] text-white rounded-[28px] p-5 md:p-6 shadow-[0_25px_60px_-15px_rgba(19,23,34,0.35)] border border-slate-800">
           <div className="text-center mb-4">
             <h1 className="text-xl font-extrabold tracking-tight text-white">
-              Motokraft <span className="text-[#FF4D15]">Counter</span>
+              Kiwi <span className="text-[#7CB338]">Automobile</span>
             </h1>
             <p className="text-[11px] text-slate-400 mt-0.5">
               Select your role &amp; sign in to start billing
@@ -197,7 +197,7 @@ export default function LoginPage() {
               onClick={() => setRoleTab("owner")}
               className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
                 roleTab === "owner"
-                  ? "bg-[#FF4D15] text-white shadow-md shadow-[#FF4D15]/30"
+                  ? "bg-[#7CB338] text-white shadow-md shadow-[#7CB338]/30"
                   : "text-slate-400 hover:text-white"
               }`}
             >
@@ -209,7 +209,7 @@ export default function LoginPage() {
               onClick={() => setRoleTab("staff")}
               className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
                 roleTab === "staff"
-                  ? "bg-[#FF4D15] text-white shadow-md shadow-[#FF4D15]/30"
+                  ? "bg-[#7CB338] text-white shadow-md shadow-[#7CB338]/30"
                   : "text-slate-400 hover:text-white"
               }`}
             >
@@ -235,7 +235,7 @@ export default function LoginPage() {
                       : "staff@motokraft.in"
                   }
                   required
-                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/8 border border-white/12 text-sm text-white placeholder:text-slate-500 focus:bg-white/12 focus:outline-none focus:ring-2 focus:ring-[#FF4D15]/40 focus:border-[#FF4D15] transition"
+                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/8 border border-white/12 text-sm text-white placeholder:text-slate-500 focus:bg-white/12 focus:outline-none focus:ring-2 focus:ring-[#7CB338]/40 focus:border-[#7CB338] transition"
                 />
               </div>
             </div>
@@ -250,9 +250,9 @@ export default function LoginPage() {
                   type={showPw ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                   required
-                  className="w-full pl-10 pr-10 py-3 rounded-xl bg-white/8 border border-white/12 text-sm text-white placeholder:text-slate-500 focus:bg-white/12 focus:outline-none focus:ring-2 focus:ring-[#FF4D15]/40 focus:border-[#FF4D15] transition"
+                  className="w-full pl-10 pr-10 py-3 rounded-xl bg-white/8 border border-white/12 text-sm text-white placeholder:text-slate-500 focus:bg-white/12 focus:outline-none focus:ring-2 focus:ring-[#7CB338]/40 focus:border-[#7CB338] transition"
                 />
                 <button
                   type="button"
@@ -278,7 +278,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="btn-shimmer w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-[#FF4D15] to-[#FF6B3D] hover:brightness-110 text-white text-sm font-bold shadow-lg shadow-[#FF4D15]/30 transition disabled:opacity-60 cursor-pointer"
+              className="btn-shimmer w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-[#7CB338] to-[#89BE44] hover:brightness-110 text-white text-sm font-bold shadow-lg shadow-[#7CB338]/30 transition disabled:opacity-60 cursor-pointer"
             >
               {loading ? "Starting Workshop..." : "Sign In to Workshop"}
               <ArrowRight className="w-4 h-4" />
@@ -296,7 +296,7 @@ export default function LoginPage() {
                 onClick={() => launchDemo("owner")}
                 className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-white/8 hover:bg-white/14 border border-white/10 text-white text-xs font-semibold transition cursor-pointer"
               >
-                <Zap className="w-3.5 h-3.5 text-[#FF4D15]" />
+                <Zap className="w-3.5 h-3.5 text-[#7CB338]" />
                 Owner Demo
               </button>
               <button
@@ -304,7 +304,7 @@ export default function LoginPage() {
                 onClick={() => launchDemo("staff")}
                 className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-white/8 hover:bg-white/14 border border-white/10 text-white text-xs font-semibold transition cursor-pointer"
               >
-                <UserCheck className="w-3.5 h-3.5 text-[#FF7A50]" />
+                <UserCheck className="w-3.5 h-3.5 text-[#95C951]" />
                 Staff Demo
               </button>
             </div>
@@ -315,15 +315,15 @@ export default function LoginPage() {
       {/* Bottom Telemetry Strip */}
       <footer className="relative z-10 max-w-3xl w-full mx-auto flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-600 animate-stagger stagger-3">
         <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs font-medium">
-          <Wrench className="w-3.5 h-3.5 text-[#FF4D15]" />
+          <Wrench className="w-3.5 h-3.5 text-[#7CB338]" />
           Job Cards &amp; Mechanic Parts
         </span>
         <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs font-medium">
-          <Printer className="w-3.5 h-3.5 text-[#FF4D15]" />
+          <Printer className="w-3.5 h-3.5 text-[#7CB338]" />
           A4 &amp; 80mm Thermal Print
         </span>
         <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs font-medium">
-          <MessageCircle className="w-3.5 h-3.5 text-[#FF4D15]" />
+          <MessageCircle className="w-3.5 h-3.5 text-[#7CB338]" />
           WhatsApp Ready &amp; Bill Share
         </span>
       </footer>

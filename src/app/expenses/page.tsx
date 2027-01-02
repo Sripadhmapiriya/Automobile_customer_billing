@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState } from "react";
 import { Plus, Wallet, Lock, Edit2, Trash2, Download, X } from "lucide-react";
@@ -97,8 +97,8 @@ export default function ExpensesPage() {
     <AppShell>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#141824]">
-            Expenses &amp; <span className="text-[#FF4D15]">Day Close</span>
+          <h1 className="text-2xl font-bold text-[#111318]">
+            Expenses &amp; <span className="text-[#7CB338]">Day Close</span>
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
             Track daily shop petty cash (tea, tools, mechanic advance) and view end-of-day cash closings.
@@ -108,14 +108,14 @@ export default function ExpensesPage() {
         <div className="flex items-center gap-2">
           <a
             href="/api/reports/export?type=expenses"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white border border-slate-200 text-[#141824] hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white border border-slate-200 text-[#111318] hover:bg-slate-50"
           >
             <Download className="w-3.5 h-3.5" />
             Export CSV
           </a>
           <button
             onClick={() => setOpenAdd(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-[#FF4D15] hover:bg-[#E6410E] text-white"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-[#7CB338] hover:bg-[#689A2C] text-white"
           >
             <Plus className="w-4 h-4" />
             Add Expense
@@ -127,8 +127,8 @@ export default function ExpensesPage() {
         {/* Expenses List */}
         <div className="lg:col-span-7 bg-white rounded-3xl p-5 border border-slate-200/80">
           <div className="flex items-center gap-2 mb-4">
-            <Wallet className="w-4 h-4 text-[#FF4D15]" />
-            <h2 className="text-sm font-bold text-[#141824]">
+            <Wallet className="w-4 h-4 text-[#7CB338]" />
+            <h2 className="text-sm font-bold text-[#111318]">
               Daily Petty Cash &amp; Expenses
             </h2>
           </div>
@@ -139,10 +139,10 @@ export default function ExpensesPage() {
                 className="py-3 flex items-center justify-between gap-3"
               >
                 <div>
-                  <div className="font-semibold text-[#141824]">{ex.title}</div>
+                  <div className="font-semibold text-[#111318]">{ex.title}</div>
                   <div className="text-[11px] text-slate-400">
-                    {ex.category} ·{" "}
-                    {new Date(ex.expense_date).toLocaleDateString("en-IN")} · by{" "}
+                    {ex.category} Â·{" "}
+                    {new Date(ex.expense_date).toLocaleDateString("en-IN")} Â· by{" "}
                     {ex.created_by}
                   </div>
                 </div>
@@ -178,9 +178,9 @@ export default function ExpensesPage() {
         </div>
 
         {/* Day Closings History */}
-        <div className="lg:col-span-5 bg-[#141824] text-white rounded-3xl p-5">
+        <div className="lg:col-span-5 bg-[#111318] text-white rounded-3xl p-5">
           <div className="flex items-center gap-2 mb-4">
-            <Lock className="w-4 h-4 text-[#FF4D15]" />
+            <Lock className="w-4 h-4 text-[#7CB338]" />
             <h2 className="text-sm font-bold">Day Closing History</h2>
           </div>
           <div className="space-y-3 text-xs">
@@ -194,7 +194,7 @@ export default function ExpensesPage() {
                       year: "numeric",
                     })}
                   </span>
-                  <span className="text-[#FF7A50]">
+                  <span className="text-[#95C951]">
                     Net Cash: {formatINR(cl.net_cash)}
                   </span>
                 </div>
@@ -220,7 +220,7 @@ export default function ExpensesPage() {
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-bold text-[#141824]">
+              <h3 className="text-base font-bold text-[#111318]">
                 Log Shop Expense
               </h3>
               <button
@@ -264,7 +264,7 @@ export default function ExpensesPage() {
                 </div>
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">
-                    Amount (₹) *
+                    Amount (â‚¹) *
                   </label>
                   <input
                     type="number"
@@ -288,7 +288,7 @@ export default function ExpensesPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white"
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#7CB338] text-white"
                 >
                   Save Expense
                 </button>
@@ -303,7 +303,7 @@ export default function ExpensesPage() {
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-bold text-[#141824]">Edit Expense</h3>
+              <h3 className="text-base font-bold text-[#111318]">Edit Expense</h3>
               <button
                 onClick={() => setEditExp(null)}
                 className="p-1.5 rounded-xl hover:bg-slate-100"
@@ -325,7 +325,7 @@ export default function ExpensesPage() {
               </div>
               <div>
                 <label className="font-semibold text-slate-600 block mb-1">
-                  Amount (₹) *
+                  Amount (â‚¹) *
                 </label>
                 <input
                   type="number"
@@ -348,7 +348,7 @@ export default function ExpensesPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl font-semibold bg-[#FF4D15] text-white"
+                  className="px-5 py-2 rounded-xl font-semibold bg-[#7CB338] text-white"
                 >
                   Save Changes
                 </button>

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -78,7 +78,7 @@ export default function DashboardPage() {
       const now = new Date();
       setNowText(
         now.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) +
-          " · " +
+          " Â· " +
           now.toLocaleDateString("en-IN", {
             weekday: "short",
             day: "numeric",
@@ -117,28 +117,28 @@ export default function DashboardPage() {
       {/* Header Row */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-[#FF4D15]/12 text-[#FF4D15] flex items-center justify-center">
+          <div className="w-11 h-11 rounded-2xl bg-[#7CB338]/12 text-[#7CB338] flex items-center justify-center">
             <Home className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-2xl md:text-[28px] font-bold tracking-tight text-[#141824]">
-              Today in <span className="text-[#FF4D15]">the shop</span>
+            <h1 className="text-2xl md:text-[28px] font-bold tracking-tight text-[#111318]">
+              Today in <span className="text-[#7CB338]">the shop</span>
             </h1>
           </div>
-          <div className="hidden sm:block ml-2 text-[#141824]/80">
+          <div className="hidden sm:block ml-2 text-[#111318]/80">
             <MotorcycleAnimatedSvg className="w-16 h-9" />
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex items-center gap-2 text-xs font-medium text-slate-600 bg-white px-3.5 py-2 rounded-full border border-slate-200">
-            <span className="w-2 h-2 rounded-full bg-[#FF4D15]" />
+            <span className="w-2 h-2 rounded-full bg-[#7CB338]" />
             <span>{nowText || "Live"}</span>
           </div>
 
           <a
             href="/api/reports/export?type=bills"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white border border-slate-200 text-[#141824] hover:bg-slate-50 transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white border border-slate-200 text-[#111318] hover:bg-slate-50 transition"
           >
             <Download className="w-3.5 h-3.5" />
             Sales Report
@@ -148,17 +148,17 @@ export default function DashboardPage() {
             <button
               data-tour="dash-close-day"
               onClick={() => setCloseOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white border border-slate-300 text-[#141824] hover:bg-slate-50 transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white border border-slate-300 text-[#111318] hover:bg-slate-50 transition"
             >
               <Lock className="w-3.5 h-3.5" />
-              {data?.today.closed ? "Day Closed ✓" : "Close the day"}
+              {data?.today.closed ? "Day Closed âœ“" : "Close the day"}
             </button>
           )}
 
           <Link
             data-tour="dash-new-bill"
             href="/billing"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#FF4D15] hover:bg-[#E6410E] text-white shadow-sm shadow-[#FF4D15]/25 transition"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#7CB338] hover:bg-[#689A2C] text-white shadow-sm shadow-[#7CB338]/25 transition"
           >
             New bill
             <Plus className="w-3.5 h-3.5" />
@@ -186,10 +186,10 @@ export default function DashboardPage() {
       <>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5 mb-5">
         {/* Hero Coral Card */}
-        <div className="col-span-2 md:col-span-1 bg-[#FF4D15] text-white rounded-2xl p-4 shadow-md shadow-[#FF4D15]/20 flex flex-col justify-between min-h-[120px] animate-stagger stagger-1 card-hover btn-shimmer">
+        <div className="col-span-2 md:col-span-1 bg-[#7CB338] text-white rounded-2xl p-4 shadow-md shadow-[#7CB338]/20 flex flex-col justify-between min-h-[120px] animate-stagger stagger-1 card-hover btn-shimmer">
           <div className="flex items-center gap-2 text-xs font-medium text-white/90">
             <span className="w-6 h-6 rounded-lg bg-white/20 flex items-center justify-center font-bold">
-              ₹
+              â‚¹
             </span>
             Today&apos;s sales
           </div>
@@ -200,24 +200,24 @@ export default function DashboardPage() {
 
         <div className="bg-white rounded-2xl p-4 border border-slate-200/70 flex flex-col justify-between min-h-[120px] animate-stagger stagger-2 card-hover">
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <span className="w-7 h-7 rounded-xl bg-[#FF4D15]/10 text-[#FF4D15] flex items-center justify-center">
+            <span className="w-7 h-7 rounded-xl bg-[#7CB338]/10 text-[#7CB338] flex items-center justify-center">
               <Receipt className="w-3.5 h-3.5" />
             </span>
             Bills
           </div>
-          <div className="text-2xl font-bold text-[#141824]">
+          <div className="text-2xl font-bold text-[#111318]">
             {data?.today.billsCount ?? 0}
           </div>
         </div>
 
         <div className="bg-white rounded-2xl p-4 border border-slate-200/70 flex flex-col justify-between min-h-[120px] animate-stagger stagger-3 card-hover">
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <span className="w-7 h-7 rounded-xl bg-[#FF4D15]/10 text-[#FF4D15] flex items-center justify-center">
+            <span className="w-7 h-7 rounded-xl bg-[#7CB338]/10 text-[#7CB338] flex items-center justify-center">
               <TrendingUp className="w-3.5 h-3.5" />
             </span>
             Average bill
           </div>
-          <div className="text-2xl font-bold text-[#141824]">
+          <div className="text-2xl font-bold text-[#111318]">
             {formatINR(data?.today.avgBill)}
           </div>
         </div>
@@ -229,7 +229,7 @@ export default function DashboardPage() {
             </span>
             In Workshop
           </div>
-          <div className="text-2xl font-bold text-[#141824]">
+          <div className="text-2xl font-bold text-[#111318]">
             {(data?.jobs.waiting || 0) + (data?.jobs.in_progress || 0)}
           </div>
         </div>
@@ -265,7 +265,7 @@ export default function DashboardPage() {
         <div className="lg:col-span-8 bg-white rounded-3xl p-5 md:p-6 border border-slate-200/70 animate-stagger stagger-2 card-hover">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
             <div>
-              <h2 className="text-base font-bold text-[#141824]">
+              <h2 className="text-base font-bold text-[#111318]">
                 Sales overview
               </h2>
               <p className="text-xs text-slate-500">
@@ -279,8 +279,8 @@ export default function DashboardPage() {
                   onClick={() => setRange(r)}
                   className={`px-3.5 py-1 rounded-full text-xs font-semibold capitalize transition ${
                     range === r
-                      ? "bg-[#131722] text-white"
-                      : "text-slate-600 hover:text-[#141824]"
+                      ? "bg-[#0F1115] text-white"
+                      : "text-slate-600 hover:text-[#111318]"
                   }`}
                 >
                   {r}
@@ -305,9 +305,9 @@ export default function DashboardPage() {
                     <div
                       className={`w-full rounded-t-xl transition-all duration-300 animate-bar-grow ${
                         isToday
-                          ? "bg-[#FF4D15]"
+                          ? "bg-[#7CB338]"
                           : bar.total > 0
-                          ? "bg-slate-300 group-hover:bg-[#FF4D15]/70"
+                          ? "bg-slate-300 group-hover:bg-[#7CB338]/70"
                           : "bg-slate-200"
                       }`}
                       style={{
@@ -318,7 +318,7 @@ export default function DashboardPage() {
                   </div>
                   <span
                     className={`text-[11px] font-medium ${
-                      isToday ? "text-[#FF4D15] font-bold" : "text-slate-500"
+                      isToday ? "text-[#7CB338] font-bold" : "text-slate-500"
                     }`}
                   >
                     {bar.label}
@@ -332,7 +332,7 @@ export default function DashboardPage() {
         {/* Dark Obsidian "Waiting for you" Panel */}
         <div
           data-tour="dash-waiting"
-          className="lg:col-span-4 bg-[#141824] text-white rounded-3xl p-5 md:p-6 flex flex-col justify-between shadow-lg animate-stagger stagger-3 card-hover"
+          className="lg:col-span-4 bg-[#111318] text-white rounded-3xl p-5 md:p-6 flex flex-col justify-between shadow-lg animate-stagger stagger-3 card-hover"
         >
           <div>
             <h2 className="text-lg font-bold mb-4">Waiting for you</h2>
@@ -384,7 +384,7 @@ export default function DashboardPage() {
 
               <div className="flex items-center justify-between bg-white/6 rounded-2xl px-3.5 py-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-[#FF4D15]/20 text-[#FF7A50] flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-xl bg-[#7CB338]/20 text-[#95C951] flex items-center justify-center">
                     <CalendarClock className="w-4 h-4" />
                   </div>
                   <div>
@@ -410,39 +410,39 @@ export default function DashboardPage() {
           <div className="grid grid-cols-2 gap-2.5 mt-5 pt-4 border-t border-white/10">
             <Link
               href="/billing"
-              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/8 hover:bg-[#FF4D15] text-xs font-semibold transition"
+              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/8 hover:bg-[#7CB338] text-xs font-semibold transition"
             >
-              <Receipt className="w-4 h-4 text-[#FF7A50]" />
+              <Receipt className="w-4 h-4 text-[#95C951]" />
               New bill
             </Link>
             <Link
               href="/job-cards"
-              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/8 hover:bg-[#FF4D15] text-xs font-semibold transition"
+              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/8 hover:bg-[#7CB338] text-xs font-semibold transition"
             >
-              <Wrench className="w-4 h-4 text-[#FF7A50]" />
+              <Wrench className="w-4 h-4 text-[#95C951]" />
               New job card
             </Link>
             <Link
               href="/inventory"
-              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/8 hover:bg-[#FF4D15] text-xs font-semibold transition"
+              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/8 hover:bg-[#7CB338] text-xs font-semibold transition"
             >
-              <Package className="w-4 h-4 text-[#FF7A50]" />
+              <Package className="w-4 h-4 text-[#95C951]" />
               Stock-in
             </Link>
             {data?.role === "owner" ? (
               <Link
                 href="/expenses"
-                className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/8 hover:bg-[#FF4D15] text-xs font-semibold transition"
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/8 hover:bg-[#7CB338] text-xs font-semibold transition"
               >
-                <Wallet className="w-4 h-4 text-[#FF7A50]" />
+                <Wallet className="w-4 h-4 text-[#95C951]" />
                 Add expense
               </Link>
             ) : (
               <Link
                 href="/customers"
-                className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/8 hover:bg-[#FF4D15] text-xs font-semibold transition"
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/8 hover:bg-[#7CB338] text-xs font-semibold transition"
               >
-                <Wallet className="w-4 h-4 text-[#FF7A50]" />
+                <Wallet className="w-4 h-4 text-[#95C951]" />
                 Collect due
               </Link>
             )}
@@ -454,19 +454,19 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {/* How they paid today */}
         <div className="bg-white rounded-3xl p-5 border border-slate-200/70 animate-stagger stagger-4 card-hover">
-          <h3 className="text-sm font-bold text-[#141824] mb-4">
+          <h3 className="text-sm font-bold text-[#111318] mb-4">
             How they paid today
           </h3>
           <div className="space-y-3.5">
             {[
               { label: "Cash", value: data?.today.cash || 0, color: "bg-emerald-500" },
-              { label: "UPI / GPay", value: data?.today.upi || 0, color: "bg-[#FF4D15]" },
-              { label: "Card", value: data?.today.card || 0, color: "bg-[#131722]" },
+              { label: "UPI / GPay", value: data?.today.upi || 0, color: "bg-[#7CB338]" },
+              { label: "Card", value: data?.today.card || 0, color: "bg-[#0F1115]" },
             ].map((p) => (
               <div key={p.label}>
                 <div className="flex justify-between text-xs font-semibold mb-1">
                   <span className="text-slate-600">{p.label}</span>
-                  <span className="text-[#141824]">{formatINR(p.value)}</span>
+                  <span className="text-[#111318]">{formatINR(p.value)}</span>
                 </div>
                 <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
                   <div
@@ -483,13 +483,13 @@ export default function DashboardPage() {
         {data?.role === "owner" ? (
           <div className="bg-white rounded-3xl p-5 border border-slate-200/70 flex flex-col justify-between animate-stagger stagger-5 card-hover">
             <div>
-              <h3 className="text-sm font-bold text-[#141824] mb-3">
+              <h3 className="text-sm font-bold text-[#111318] mb-3">
                 Cash drawer &amp; expenses
               </h3>
               <div className="space-y-2 text-xs">
                 <div className="flex justify-between py-1.5 border-b border-slate-100">
                   <span className="text-slate-500">Cash Collected</span>
-                  <span className="font-semibold text-[#141824]">
+                  <span className="font-semibold text-[#111318]">
                     {formatINR(data?.today.cash)}
                   </span>
                 </div>
@@ -505,7 +505,7 @@ export default function DashboardPage() {
               <span className="text-xs font-semibold text-slate-500">
                 Net Cash in Drawer
               </span>
-              <span className="text-xl font-bold text-[#141824]">
+              <span className="text-xl font-bold text-[#111318]">
                 {formatINR((data?.today.cash || 0) - (data?.today.expenses || 0))}
               </span>
             </div>
@@ -513,7 +513,7 @@ export default function DashboardPage() {
         ) : (
           <div className="bg-white rounded-3xl p-5 border border-slate-200/70 flex flex-col justify-between animate-stagger stagger-5 card-hover">
             <div>
-              <h3 className="text-sm font-bold text-[#141824] mb-3">
+              <h3 className="text-sm font-bold text-[#111318] mb-3">
                 Pending Customer Dues
               </h3>
               <p className="text-xs text-slate-500">
@@ -521,12 +521,12 @@ export default function DashboardPage() {
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-              <span className="text-xl font-bold text-[#FF4D15]">
+              <span className="text-xl font-bold text-[#7CB338]">
                 {formatINR(data?.pendingDues.total || 0)}
               </span>
               <Link
                 href="/customers"
-                className="px-3.5 py-2 rounded-xl bg-[#131722] text-white text-xs font-semibold"
+                className="px-3.5 py-2 rounded-xl bg-[#0F1115] text-white text-xs font-semibold"
               >
                 Collect Due
               </Link>
@@ -537,12 +537,12 @@ export default function DashboardPage() {
         {/* Top used parts */}
         <div className="bg-white rounded-3xl p-5 border border-slate-200/70 animate-stagger stagger-6 card-hover">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-bold text-[#141824]">
+            <h3 className="text-sm font-bold text-[#111318]">
               Top used in 7 days
             </h3>
             <Link
               href="/inventory"
-              className="text-xs font-semibold text-[#FF4D15] hover:underline"
+              className="text-xs font-semibold text-[#7CB338] hover:underline"
             >
               Stock report
             </Link>
@@ -558,7 +558,7 @@ export default function DashboardPage() {
                     {part.name}
                   </div>
                   <div className="shrink-0 text-right">
-                    <span className="font-bold text-[#141824]">{part.qty}x</span>{" "}
+                    <span className="font-bold text-[#111318]">{part.qty}x</span>{" "}
                     <span className="text-slate-400">({formatINR(part.amount)})</span>
                   </div>
                 </div>
@@ -578,7 +578,7 @@ export default function DashboardPage() {
       {closeOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-[#141824]">Close the Day</h3>
+            <h3 className="text-lg font-bold text-[#111318]">Close the Day</h3>
             <p className="text-xs text-slate-500 mt-1">
               Verify today&apos;s cash, UPI, card, and petty cash expenses before closing.
             </p>
@@ -600,7 +600,7 @@ export default function DashboardPage() {
                 <span>Expenses</span>
                 <span className="font-bold">- {formatINR(data?.today.expenses)}</span>
               </div>
-              <div className="pt-2 border-t border-slate-200 flex justify-between text-sm font-bold text-[#141824]">
+              <div className="pt-2 border-t border-slate-200 flex justify-between text-sm font-bold text-[#111318]">
                 <span>Net Cash in Drawer</span>
                 <span>
                   {formatINR((data?.today.cash || 0) - (data?.today.expenses || 0))}
@@ -613,7 +613,7 @@ export default function DashboardPage() {
               onChange={(e) => setCloseNotes(e.target.value)}
               placeholder="Optional closing notes (e.g. cash handed over to owner)"
               rows={2}
-              className="mt-4 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#FF4D15]"
+              className="mt-4 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#7CB338]"
             />
 
             <div className="mt-5 flex justify-end gap-2">
@@ -626,7 +626,7 @@ export default function DashboardPage() {
               <button
                 onClick={handleCloseDay}
                 disabled={closingBusy}
-                className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#FF4D15] text-white hover:bg-[#E6410E]"
+                className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#7CB338] text-white hover:bg-[#689A2C]"
               >
                 {closingBusy ? "Closing..." : "Confirm Close Day"}
               </button>

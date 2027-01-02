@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 
 export function AutomobileBackdrop() {
   return (
@@ -29,7 +29,7 @@ export function AutomobileBackdrop() {
           strokeWidth="2"
           strokeDasharray="6 6"
         />
-        <circle cx="60" cy="60" r="12" stroke="#FF4D15" strokeWidth="4" />
+        <circle cx="60" cy="60" r="12" stroke="#7CB338" strokeWidth="4" />
         <path
           d="M60 8 V112 M8 60 H112 M23 23 L97 97 M97 23 L23 97"
           stroke="currentColor"
@@ -49,7 +49,7 @@ export function AutomobileBackdrop() {
           strokeWidth="4"
           strokeLinejoin="round"
         />
-        <circle cx="34" cy="84" r="2.5" fill="#FF4D15" />
+        <circle cx="34" cy="84" r="2.5" fill="#7CB338" />
       </svg>
 
       {/* Bottom-Center-Left Floating Piston / Spark Plug */}
@@ -70,7 +70,7 @@ export function AutomobileBackdrop() {
         />
         <path d="M40 34 H80 V58 H40 Z" stroke="currentColor" strokeWidth="3.5" />
         <path d="M52 58 V90 M68 58 V90" stroke="currentColor" strokeWidth="3.5" />
-        <circle cx="60" cy="96" r="10" stroke="#FF4D15" strokeWidth="3.5" />
+        <circle cx="60" cy="96" r="10" stroke="#7CB338" strokeWidth="3.5" />
       </svg>
     </div>
   );

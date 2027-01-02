@@ -2,17 +2,18 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Motokraft — Bike Service Centre & Billing",
+  title: "Kiwi Automobile Software",
   description:
-    "Job card, mechanic parts tracking, spare parts inventory, and GST billing for Motokraft Bike Service Centre.",
+    "Job card, mechanic parts tracking, spare parts inventory, and GST billing — Kiwi Automobile Software.",
   manifest: "/manifest.json",
   icons: {
-    icon: "/icon.svg",
+    icon: "/logo.png",
+    apple: "/logo.png",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FF4D15",
+  themeColor: "#7CB338",
   width: "device-width",
   initialScale: 1,
 };
